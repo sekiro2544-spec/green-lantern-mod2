@@ -40,7 +40,7 @@ public final class Abilities {
     public static final int FLAG_CHARGE_BLOCK = 16;
     public static final int FLAG_BOOST = 32;
     public static final int FLAG_CATCH = 64;
-    public static final int CHARGE_TIME = 60;
+    public static final int CHARGE_TIME = 120;
     private static final int BLOCK_COST = 3;
 
     public static class Session {
@@ -61,6 +61,7 @@ public final class Abilities {
         ItemStack movedOther;
         int movedSlot;
         long lastBlock;
+        long gunReady;
     }
 
     private record Task(long time, Runnable action) {
@@ -131,7 +132,7 @@ public final class Abilities {
         if (now < s.readyAt) return;
 
         if (ability == Ability.SWORD || ability == Ability.PICKAXE || ability == Ability.AXE
-                || ability == Ability.SHOVEL) {
+                || ability == Ability.SHOVEL || ability == Ability.GUN) {
             summon(player, ability);
             s.readyAt = now + ability.cooldown;
             return;
@@ -304,7 +305,8 @@ public final class Abilities {
         }
         RingData.setEnergy(player,
                 RingData.getEnergy(player) + (PowerRingItem.MAX_ENERGY + CHARGE_TIME - 1) / CHARGE_TIME);
-        if (s.charge % 20 == 0) sound(player, ModSounds.SHIELD.get(), 0.5F, 1.2F + (CHARGE_TIME - s.charge) / 60.0F);
+        if (s.charge % 40 == 0 && s.charge < CHARGE_TIME - 1) sound(player, ModSounds.CHARGE.get(), 0.8F, 1.0F + (CHARGE_TIME - s.charge) / 240.0F);
+        if (s.charge % 20 == 0) sound(player, ModSounds.SHIELD.get(), 0.5F, 1.2F + (CHARGE_TIME - s.charge) / 120.0F);
         if (--s.charge == 0) {
             sound(player, ModSounds.CATCH.get(), 0.9F);
             Vec3 at = player.position().add(0, 1.0D, 0);
@@ -312,6 +314,29 @@ public final class Abilities {
             player.displayClientMessage(Component.translatable("message.powerring.charged"), true);
             restoreHands(player, s);
         }
+    }
+
+    /** Выстрел из энергетической винтовки: мгновенное попадание с трассером. */
+    public static void fireGun(ServerPlayer player) {
+        if (!RingData.isWearing(player) || player.isSpectator()) return;
+        Session s = session(player);
+        long now = player.serverLevel().getGameTime();
+        if (now < s.gunReady) return;
+        Ability gun = Ability.GUN;
+        if (!hasEnergy(player, gun.cost())) {
+            noEnergy(player);
+            return;
+        }
+        spend(player, gun.cost());
+        s.gunReady = now + 3;
+        Vec3 spread = new Vec3(player.getRandom().nextGaussian(), player.getRandom().nextGaussian(),
+                player.getRandom().nextGaussian()).scale(0.006D);
+        Vec3 look = player.getLookAngle().add(spread).normalize();
+        LivingEntity target = aimEntity(player, 64.0D, look);
+        Vec3 end = target != null ? target.getBoundingBox().getCenter() : aim(player, 64.0D, look);
+        if (target != null) hurt(player, target, gun.damage());
+        Network.effect(player, Network.TRACER, muzzle(player), end, 6);
+        sound(player, ModSounds.GUN.get(), 0.9F, 0.95F + player.getRandom().nextFloat() * 0.1F);
     }
 
     public static boolean protects(ServerPlayer player) {
@@ -588,6 +613,7 @@ public final class Abilities {
             case SWORD -> PowerRingMod.SWORD.get();
             case PICKAXE -> PowerRingMod.PICKAXE.get();
             case AXE -> PowerRingMod.AXE.get();
+            case GUN -> PowerRingMod.GUN.get();
             default -> PowerRingMod.SHOVEL.get();
         };
         ItemStack main = player.getMainHandItem();

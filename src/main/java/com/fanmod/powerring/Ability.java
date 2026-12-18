@@ -21,7 +21,8 @@ public enum Ability {
     SWORD(Category.TOOLS, 2, 11, 8),       // энергия за удар
     PICKAXE(Category.TOOLS, 1, 0, 8),
     AXE(Category.TOOLS, 1, 0, 8),
-    SHOVEL(Category.TOOLS, 1, 0, 8);
+    SHOVEL(Category.TOOLS, 1, 0, 8),
+    GUN(Category.TOOLS, 4, 6, 6);          // энергия за выстрел
 
     public enum Category {
         ATTACK("attack", "blast"),

@@ -33,6 +33,7 @@ public class PowerRingMod {
     public static final RegistryObject<Item> PICKAXE = ITEMS.register("construct_pickaxe", ConstructItems.Pickaxe::new);
     public static final RegistryObject<Item> AXE = ITEMS.register("construct_axe", ConstructItems.Axe::new);
     public static final RegistryObject<Item> SHOVEL = ITEMS.register("construct_shovel", ConstructItems.Shovel::new);
+    public static final RegistryObject<Item> GUN = ITEMS.register("construct_gun", ConstructItems.Gun::new);
 
     public static final RegistryObject<Item> SUIT_HELMET = ITEMS.register("suit_helmet",
             () -> new SuitItem(net.minecraft.world.item.ArmorItem.Type.HELMET));

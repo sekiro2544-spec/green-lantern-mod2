@@ -54,6 +54,7 @@ public class ClientEvents {
     private static boolean isAiming(Player player) {
         Network.StateMessage state = worn(player);
         return state != null && (ClientState.CASTS.containsKey(player.getUUID()) || state.grabbed() >= 0
+                || player.getMainHandItem().getItem() instanceof ConstructItems.Gun
                 || (state.flags() & (Abilities.FLAG_BEAM | Abilities.FLAG_SHIELD | Abilities.FLAG_CHARGE | Abilities.FLAG_CATCH)) != 0);
     }
 
@@ -92,6 +93,10 @@ public class ClientEvents {
 
         if (mc.isPaused()) return;
         ClientState.tick();
+        ClientState.Fx shot = ClientState.CASTS.get(mc.player.getUUID());
+        if (shot != null && shot.data.type() == Network.TRACER && shot.age == 1) {
+            mc.player.setXRot(mc.player.getXRot() - 1.2F);
+        }
         for (AbstractClientPlayer player : mc.level.players()) {
             if (has(player, Abilities.FLAG_CHARGE)) {
                 CHARGING.merge(player.getUUID(), 1, Integer::sum);

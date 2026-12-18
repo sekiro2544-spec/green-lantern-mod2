@@ -2,6 +2,9 @@ package com.fanmod.powerring;
 
 import java.util.function.Consumer;
 
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -47,6 +50,25 @@ public final class ConstructItems {
         @Override
         public <T extends LivingEntity> int damageItem(ItemStack stack, int amount, T entity, Consumer<T> onBroken) {
             return drain(entity, Ability.SWORD);
+        }
+    }
+
+    /** Энергетическая винтовка: ПКМ стреляет, зажатая кнопка даёт очередь. */
+    public static class Gun extends Item implements Construct {
+        public Gun() {
+            super(new Item.Properties().stacksTo(1));
+        }
+
+        @Override
+        public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+            keepOrVanish(stack, level, entity);
+        }
+
+        @Override
+        public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            ItemStack stack = player.getItemInHand(hand);
+            if (player instanceof ServerPlayer server) Abilities.fireGun(server);
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
     }
 

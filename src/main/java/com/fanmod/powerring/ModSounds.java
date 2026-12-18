@@ -20,6 +20,7 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> CATCH = reg("catch");
     public static final RegistryObject<SoundEvent> SUMMON = reg("summon");
     public static final RegistryObject<SoundEvent> BLOCK = reg("block");
+    public static final RegistryObject<SoundEvent> GUN = reg("gun");
 
     private static RegistryObject<SoundEvent> reg(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(

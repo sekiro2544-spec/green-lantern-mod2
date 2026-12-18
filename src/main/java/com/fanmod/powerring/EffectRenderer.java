@@ -319,6 +319,24 @@ public class EffectRenderer {
             circle(stack, buffers, from.add(0, 0.15D, 0), radius, t, 0.09F, alpha);
             circle(stack, buffers, from.add(0, 0.6D, 0), radius * 0.85D, -t, 0.04F, alpha);
             circle(stack, buffers, from.add(0, 1.2D, 0), radius * 0.6D, t * 2, 0.025F, alpha);
+        } else if (m.type() == Network.TRACER) {
+            Vec3 path = to.subtract(from);
+            double length = Math.max(0.5D, path.length());
+            double headAt = Math.min(1.0D, t * 3.0D);
+            double tailAt = Math.max(0.0D, headAt - 7.0D / length);
+            int alpha = (int) (255 * (1.0F - t));
+            Vec3 head = from.add(path.scale(headAt));
+            Vec3 tail = from.add(path.scale(tailAt));
+            Draw.line(stack, buffers, tail, head, 0.018F, 0xE8FFEE, alpha);
+            Draw.line(stack, buffers, tail, head, 0.055F, 0x20E060, alpha / 2);
+            if (t < 0.45F) {
+                float flash = 0.16F * (1.0F - t * 2.2F);
+                stack.pushPose();
+                stack.translate(from.x, from.y, from.z);
+                Draw.energy(stack, buffers, 0, 0, 0, flash, flash, flash, 230);
+                stack.popPose();
+            }
+            if (t > 0.3F) burstShape(stack, buffers, to, (t - 0.3F) / 0.7F, 0.5F);
         } else if (m.type() == Network.FLASH) {
             // Сота защитного поля там, откуда прилетело
             Vec3 toward = to.subtract(from);

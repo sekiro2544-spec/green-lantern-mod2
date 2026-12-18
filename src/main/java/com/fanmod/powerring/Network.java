@@ -40,6 +40,7 @@ public final class Network {
     public static final int FLASH = 7;
     public static final int SONIC = 8;
     public static final int CHARGED = 9;
+    public static final int TRACER = 10;
 
     public static void register() {
         CHANNEL.messageBuilder(KeyMessage.class, 0, NetworkDirection.PLAY_TO_SERVER)
