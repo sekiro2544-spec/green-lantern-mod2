@@ -61,6 +61,7 @@ public class PowerRingMod {
         BLOCKS.register(bus);
         ITEMS.register(bus);
         TABS.register(bus);
+        ModSounds.SOUNDS.register(bus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         Network.register();
     }

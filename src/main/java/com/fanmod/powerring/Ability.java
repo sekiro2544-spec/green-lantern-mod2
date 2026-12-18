@@ -1,30 +1,62 @@
 package com.fanmod.powerring;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /** Энергия и урон по умолчанию. В игре меняются в меню настроек. */
 public enum Ability {
-    BEAM(30, 4, 0),       // энергия в секунду
-    BLAST(20, 8, 8),
-    BARRAGE(60, 5, 25),
-    FIST(60, 12, 30),
-    HAMMER(80, 16, 35),
-    NOVA(100, 9, 60),
-    SHIELD(12, 0, 0),     // энергия в секунду
-    DOME(150, 0, 100),
-    WALL(100, 0, 40),
-    GRAB(40, 4, 10),
-    DASH(30, 0, 15),
-    SWORD(3, 11, 8),      // энергия за удар
-    PICKAXE(2, 0, 8),
-    AXE(2, 0, 8),
-    SHOVEL(1, 0, 8);
+    BEAM(Category.ATTACK, 15, 4, 0),       // энергия в секунду
+    BLAST(Category.ATTACK, 10, 8, 8),
+    BARRAGE(Category.ATTACK, 30, 5, 25),
+    FIST(Category.ATTACK, 30, 12, 30),
+    HAMMER(Category.ATTACK, 40, 16, 35),
+    NOVA(Category.ATTACK, 50, 9, 60),
+    SHIELD(Category.DEFENSE, 6, 0, 0),     // энергия в секунду
+    DOME(Category.DEFENSE, 75, 0, 100),
+    WALL(Category.DEFENSE, 50, 0, 40),
+    CATCH(Category.DEFENSE, 8, 0, 0),      // энергия в секунду, плюс за каждый пойманный снаряд
+    GRAB(Category.UTILITY, 20, 4, 10),
+    DASH(Category.UTILITY, 15, 0, 15),
+    SWORD(Category.TOOLS, 2, 11, 8),       // энергия за удар
+    PICKAXE(Category.TOOLS, 1, 0, 8),
+    AXE(Category.TOOLS, 1, 0, 8),
+    SHOVEL(Category.TOOLS, 1, 0, 8);
 
+    public enum Category {
+        ATTACK("attack", "blast"),
+        DEFENSE("defense", "shield"),
+        UTILITY("utility", "grab"),
+        TOOLS("tools", "pickaxe");
+
+        public final String id;
+        public final String icon;
+
+        Category(String id, String icon) {
+            this.id = id;
+            this.icon = icon;
+        }
+
+        public String key() {
+            return "category.powerring." + id;
+        }
+
+        public List<Ability> abilities() {
+            List<Ability> list = new ArrayList<>();
+            for (Ability ability : Ability.values()) {
+                if (ability.category == this) list.add(ability);
+            }
+            return list;
+        }
+    }
+
+    public final Category category;
     public final int defaultCost;
     public final int defaultDamage;
     public final int cooldown;
 
-    Ability(int cost, int damage, int cooldown) {
+    Ability(Category category, int cost, int damage, int cooldown) {
+        this.category = category;
         this.defaultCost = cost;
         this.defaultDamage = damage;
         this.cooldown = cooldown;

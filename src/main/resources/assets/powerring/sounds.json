@@ -1,0 +1,74 @@
+{
+ "shot": {
+  "sounds": [
+   {
+    "name": "powerring:shot"
+   }
+  ],
+  "subtitle": "subtitles.powerring.shot"
+ },
+ "beam": {
+  "sounds": [
+   {
+    "name": "powerring:beam"
+   }
+  ],
+  "subtitle": "subtitles.powerring.beam"
+ },
+ "charge": {
+  "sounds": [
+   {
+    "name": "powerring:charge"
+   }
+  ],
+  "subtitle": "subtitles.powerring.charge"
+ },
+ "shield": {
+  "sounds": [
+   {
+    "name": "powerring:shield"
+   }
+  ],
+  "subtitle": "subtitles.powerring.shield"
+ },
+ "impact": {
+  "sounds": [
+   {
+    "name": "powerring:impact"
+   }
+  ],
+  "subtitle": "subtitles.powerring.impact"
+ },
+ "whoosh": {
+  "sounds": [
+   {
+    "name": "powerring:whoosh"
+   }
+  ],
+  "subtitle": "subtitles.powerring.whoosh"
+ },
+ "catch": {
+  "sounds": [
+   {
+    "name": "powerring:catch"
+   }
+  ],
+  "subtitle": "subtitles.powerring.catch"
+ },
+ "summon": {
+  "sounds": [
+   {
+    "name": "powerring:summon"
+   }
+  ],
+  "subtitle": "subtitles.powerring.summon"
+ },
+ "block": {
+  "sounds": [
+   {
+    "name": "powerring:block"
+   }
+  ],
+  "subtitle": "subtitles.powerring.block"
+ }
+}

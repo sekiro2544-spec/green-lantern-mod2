@@ -60,6 +60,7 @@ public final class Network {
         Abilities.Session s = Abilities.session(player);
         int flags = (s.beam ? Abilities.FLAG_BEAM : 0) | (s.shield ? Abilities.FLAG_SHIELD : 0)
                 | (s.domeUntil > player.serverLevel().getGameTime() ? Abilities.FLAG_DOME : 0)
+                | (s.catching ? Abilities.FLAG_CATCH : 0)
                 | (s.charge > 0 ? Abilities.FLAG_CHARGE : 0)
                 | (s.charge > 0 && s.lamp != null ? Abilities.FLAG_CHARGE_BLOCK : 0)
                 | (player.getPersistentData().getBoolean("powerring_boost") ? Abilities.FLAG_BOOST : 0);

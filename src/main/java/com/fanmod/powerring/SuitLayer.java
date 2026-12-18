@@ -6,10 +6,19 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 
-/** Объёмное кольцо на правой руке. Светится только камень. */
+/** Костюм кольца: тёмный комбинезон со светящимися линиями и эмблемой на груди, плюс кольцо на пальце. */
 public class SuitLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
+    private static final ResourceLocation SUIT =
+            new ResourceLocation(PowerRingMod.MODID, "textures/entity/suit.png");
+    private static final ResourceLocation GLOW =
+            new ResourceLocation(PowerRingMod.MODID, "textures/entity/suit_glow.png");
+
     public SuitLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
         super(parent);
     }
@@ -20,6 +29,21 @@ public class SuitLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
                        float headYaw, float headPitch) {
         Network.StateMessage state = ClientState.PLAYERS.get(player.getUUID());
         if (state == null || !state.worn() || player.isInvisible()) return;
+
+        // Костюм чуть больше тела, чтобы не сливаться со скином
+        stack.pushPose();
+        stack.translate(0.0D, 0.75D, 0.0D);
+        stack.scale(1.03F, 1.03F, 1.03F);
+        stack.translate(0.0D, -0.75D, 0.0D);
+        getParentModel().renderToBuffer(stack, buffers.getBuffer(RenderType.entityCutoutNoCull(SUIT)),
+                light, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+        if (state.energy() > 0) {
+            float pulse = 0.8F + 0.2F * Mth.sin((player.tickCount + partialTick) * 0.15F);
+            getParentModel().renderToBuffer(stack, buffers.getBuffer(RenderType.eyes(GLOW)),
+                    Draw.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pulse, pulse, pulse, 1.0F);
+        }
+        stack.popPose();
+
         stack.pushPose();
         getParentModel().rightArm.translateAndRotate(stack);
         drawRing(stack, buffers, light, player, state.energy() > 0);
@@ -33,8 +57,9 @@ public class SuitLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
 
     private static void finger(PoseStack stack, MultiBufferSource buffers, int light, AbstractClientPlayer player,
                                float x1, float y1, float z1, float x2, float y2, float z2) {
-        Draw.skin(stack, buffers, light, player.getSkinTextureLocation(),
-                x1 / 16, y1 / 16, z1 / 16, x2 / 16, y2 / 16, z2 / 16);
+        // Пальцы в перчатке костюма: берём тёмный пиксель его текстуры
+        Draw.textured(stack, buffers, light, SUIT, 48.5F / 64.0F, 25.5F / 64.0F,
+                x1 / 16, y1 / 16, z1 / 16, x2 / 16, y2 / 16, z2 / 16, 0xFFFFFF);
     }
 
     /** Кисть с пальцами и кольцо на указательном. Координаты в пикселях от плеча. */

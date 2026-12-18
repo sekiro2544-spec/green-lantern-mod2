@@ -2,7 +2,6 @@ package com.fanmod.powerring;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -25,9 +24,9 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = PowerRingMod.MODID)
 public class FlightHandler {
     private static final String FLAG = "powerring_flight";
-    private static final int FLIGHT_COST_PER_SECOND = 2;
+    private static final int FLIGHT_COST_PER_SECOND = 1;
     private static final String BOOST = "powerring_boost";
-    private static final int BOOST_COST_PER_SECOND = 8;
+    private static final int BOOST_COST_PER_SECOND = 4;
     private static final float BOOST_SPEED = 0.11F;
     private static final float NORMAL_SPEED = 0.05F;
 
@@ -53,8 +52,8 @@ public class FlightHandler {
             if (boost) {
                 Vec3 at = player.position().add(0, 1.0D, 0);
                 Network.effect(player, Network.SONIC, at, at.add(player.getLookAngle().scale(5.0D)), 12);
-                player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.FIREWORK_ROCKET_LAUNCH,
-                        SoundSource.PLAYERS, 1.0F, 0.6F);
+                player.serverLevel().playSound(null, player.blockPosition(), ModSounds.WHOOSH.get(),
+                        SoundSource.PLAYERS, 1.0F, 0.7F);
             }
         }
         if (boost && !abilities.instabuild && player.tickCount % 20 == 0) {

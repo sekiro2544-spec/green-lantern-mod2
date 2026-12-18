@@ -3,7 +3,6 @@ package com.fanmod.powerring;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -43,7 +42,7 @@ public class PowerLanternBlock extends Block {
                 // Ненадетое кольцо заряжается сразу
                 PowerRingItem.setEnergy(held, PowerRingItem.MAX_ENERGY);
                 Network.effect(server, Network.CHARGED, Vec3.atCenterOf(pos), Vec3.atCenterOf(pos), 14);
-                level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0F, 1.2F);
+                level.playSound(null, pos, ModSounds.CHARGE.get(), SoundSource.BLOCKS, 1.0F, 1.2F);
                 player.displayClientMessage(Component.translatable("message.powerring.charged"), true);
             } else {
                 Abilities.startCharge(server, pos);

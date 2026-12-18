@@ -54,7 +54,7 @@ public class ClientEvents {
     private static boolean isAiming(Player player) {
         Network.StateMessage state = worn(player);
         return state != null && (ClientState.CASTS.containsKey(player.getUUID()) || state.grabbed() >= 0
-                || (state.flags() & (Abilities.FLAG_BEAM | Abilities.FLAG_SHIELD | Abilities.FLAG_CHARGE)) != 0);
+                || (state.flags() & (Abilities.FLAG_BEAM | Abilities.FLAG_SHIELD | Abilities.FLAG_CHARGE | Abilities.FLAG_CATCH)) != 0);
     }
 
     private static boolean has(Player player, int flag) {

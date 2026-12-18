@@ -12,6 +12,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Build
+        shell: bash
         run: |
           COUNT=$(find src -name '*.java' | wc -l)
           echo "Java files: $COUNT"
@@ -23,7 +24,14 @@ jobs:
           sed -i 's/^mod_id=.*/mod_id=powerring/' mdk/gradle.properties
           cd mdk
           chmod +x gradlew
-          ./gradlew build --no-daemon
+          ./gradlew build --no-daemon 2>&1 | tee ../build.log
+      - name: Publish build log on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -f build.log && gh release create "failed-${{ github.run_number }}" build.log \
+            --prerelease --title "Failed build ${{ github.run_number }}" --notes "Compiler log"
       - name: Check the jar really contains the mod
         run: |
           JAR=$(ls mdk/build/libs/*.jar | head -n 1)

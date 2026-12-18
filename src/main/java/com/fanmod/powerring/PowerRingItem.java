@@ -20,7 +20,7 @@ import net.minecraft.world.level.Level;
 import org.joml.Vector3f;
 
 public class PowerRingItem extends Item {
-    public static final int MAX_ENERGY = 1000;
+    public static final int MAX_ENERGY = 5000;
 
     public static final DustParticleOptions GREEN =
             new DustParticleOptions(new Vector3f(0.1F, 1.0F, 0.25F), 1.0F);

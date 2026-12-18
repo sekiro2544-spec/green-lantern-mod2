@@ -64,6 +64,12 @@ public class EffectRenderer {
     private static void continuous(PoseStack stack, MultiBufferSource buffers, AbstractClientPlayer player,
                                    Network.StateMessage state, float partial) {
         float time = player.tickCount + partial;
+        if ((state.flags() & Abilities.FLAG_CATCH) != 0) {
+            Vec3 body = player.getPosition(partial).add(0, 1.2D, 0);
+            circle(stack, buffers, body, 1.8D, time * 0.12F, 0.02F, 200);
+            circle(stack, buffers, body.add(0, 0.25D, 0), 1.5D, -time * 0.09F, 0.012F, 130);
+            circle(stack, buffers, body.add(0, -0.25D, 0), 1.5D, time * 0.09F, 0.012F, 130);
+        }
         if ((state.flags() & Abilities.FLAG_CHARGE) != 0) charging(stack, buffers, player, state, partial, time);
         if ((state.flags() & Abilities.FLAG_BOOST) != 0) streaks(stack, buffers, player, partial, time);
         if ((state.flags() & Abilities.FLAG_BEAM) != 0) beam(stack, buffers, player, partial, time);

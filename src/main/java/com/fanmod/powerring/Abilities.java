@@ -12,7 +12,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -40,12 +39,15 @@ public final class Abilities {
     public static final int FLAG_CHARGE = 8;
     public static final int FLAG_CHARGE_BLOCK = 16;
     public static final int FLAG_BOOST = 32;
+    public static final int FLAG_CATCH = 64;
     public static final int CHARGE_TIME = 60;
     private static final int BLOCK_COST = 3;
 
     public static class Session {
         boolean beam;
         boolean shield;
+        boolean catching;
+        final List<UUID> caught = new ArrayList<>();
         long domeUntil;
         long readyAt;
         float drain;
@@ -115,7 +117,13 @@ public final class Abilities {
         Session s = session(player);
         if (s.charge > 0) return;
         if (s.grabbed != null) {
-            throwTarget(player, s);
+            if (player.isShiftKeyDown()) {
+                s.grabbed = null;
+                s.grabbedId = -1;
+                sound(player, ModSounds.CATCH.get(), 0.8F);
+            } else {
+                throwTarget(player, s);
+            }
             return;
         }
         Ability ability = RingData.getAbility(player);
@@ -128,7 +136,8 @@ public final class Abilities {
             s.readyAt = now + ability.cooldown;
             return;
         }
-        if (!hasEnergy(player, ability == Ability.BEAM || ability == Ability.SHIELD ? 1 : ability.cost())) {
+        boolean held = ability == Ability.BEAM || ability == Ability.SHIELD || ability == Ability.CATCH;
+        if (!hasEnergy(player, held ? 1 : ability.cost())) {
             noEnergy(player);
             return;
         }
@@ -137,12 +146,17 @@ public final class Abilities {
             case BEAM -> {
                 s.beam = true;
                 s.ticks = 0;
-                sound(player, SoundEvents.BEACON_POWER_SELECT, 1.8F);
+                sound(player, ModSounds.BEAM.get(), 1.0F);
+                return;
+            }
+            case CATCH -> {
+                s.catching = true;
+                sound(player, ModSounds.CATCH.get(), 0.6F);
                 return;
             }
             case SHIELD -> {
                 s.shield = true;
-                sound(player, SoundEvents.BEACON_ACTIVATE, 1.8F);
+                sound(player, ModSounds.SHIELD.get(), 1.1F);
                 return;
             }
             case BLAST -> blast(player, player.getLookAngle());
@@ -152,7 +166,7 @@ public final class Abilities {
             case NOVA -> nova(player);
             case DOME -> {
                 s.domeUntil = now + 160;
-                sound(player, SoundEvents.BEACON_ACTIVATE, 0.9F);
+                sound(player, ModSounds.SHIELD.get(), 0.7F);
             }
             case WALL -> {
                 if (!wall(player)) return;
@@ -174,6 +188,8 @@ public final class Abilities {
         Session s = session(player);
         s.beam = false;
         s.shield = false;
+        s.catching = false;
+        releaseCaught(player, s);
     }
 
     /** Каждый тик для каждого игрока. */
@@ -182,6 +198,8 @@ public final class Abilities {
         if (!RingData.isWearing(player) || !player.isAlive()) {
             s.beam = false;
             s.shield = false;
+            s.catching = false;
+            s.caught.clear();
             s.domeUntil = 0;
             s.grabbed = null;
             s.grabbedId = -1;
@@ -193,11 +211,13 @@ public final class Abilities {
         tickCharge(player, s);
         intercept(player, s);
 
-        if (s.beam || s.shield) {
-            Ability ability = s.beam ? Ability.BEAM : Ability.SHIELD;
+        if (s.beam || s.shield || s.catching) {
+            Ability ability = s.beam ? Ability.BEAM : s.shield ? Ability.SHIELD : Ability.CATCH;
             if (!hasEnergy(player, 1)) {
                 s.beam = false;
                 s.shield = false;
+                s.catching = false;
+                releaseCaught(player, s);
                 noEnergy(player);
             } else {
                 s.drain += ability.cost() / 20.0F;
@@ -206,6 +226,11 @@ public final class Abilities {
                 spend(player, whole);
             }
         }
+
+        // Гул энергии, пока способность удерживается
+        if (s.beam && s.ticks % 8 == 0) sound(player, ModSounds.BEAM.get(), 0.6F, 1.0F);
+        if (s.shield && s.ticks % 16 == 0) sound(player, ModSounds.SHIELD.get(), 0.4F, 1.1F);
+        tickCatch(player, s);
 
         // Урон луча раз в полсекунды
         if (s.beam && s.ticks % 10 == 1) {
@@ -248,7 +273,7 @@ public final class Abilities {
             s.movedOther = off;
             s.movedSlot = player.getInventory().selected;
         }
-        sound(player, SoundEvents.BEACON_ACTIVATE, 0.7F);
+        sound(player, ModSounds.CHARGE.get(), 1.0F);
         Network.sync(player);
     }
 
@@ -279,9 +304,9 @@ public final class Abilities {
         }
         RingData.setEnergy(player,
                 RingData.getEnergy(player) + (PowerRingItem.MAX_ENERGY + CHARGE_TIME - 1) / CHARGE_TIME);
-        if (s.charge % 15 == 0) sound(player, SoundEvents.BEACON_AMBIENT, 1.0F + (CHARGE_TIME - s.charge) / 60.0F);
+        if (s.charge % 20 == 0) sound(player, ModSounds.SHIELD.get(), 0.5F, 1.2F + (CHARGE_TIME - s.charge) / 60.0F);
         if (--s.charge == 0) {
-            sound(player, SoundEvents.PLAYER_LEVELUP, 1.4F);
+            sound(player, ModSounds.CATCH.get(), 0.9F);
             Vec3 at = player.position().add(0, 1.0D, 0);
             Network.effect(player, Network.CHARGED, at, at, 16);
             player.displayClientMessage(Component.translatable("message.powerring.charged"), true);
@@ -301,7 +326,7 @@ public final class Abilities {
         s.lastBlock = now;
         spend(player, BLOCK_COST);
         Network.effect(player, Network.FLASH, player.position().add(0, 1.0D, 0), at, 8);
-        sound(player, SoundEvents.SHIELD_BLOCK, 1.6F);
+        sound(player, ModSounds.BLOCK.get(), 1.0F);
     }
 
     // Уничтожает летящие в игрока стрелы, шары и зелья
@@ -319,8 +344,64 @@ public final class Abilities {
         }
     }
 
+    private static void tickCatch(ServerPlayer player, Session s) {
+        if (!s.catching && s.caught.isEmpty()) return;
+        ServerLevel level = player.serverLevel();
+        if (s.catching) {
+            List<Projectile> flying = level.getEntitiesOfClass(Projectile.class, player.getBoundingBox().inflate(7.0D),
+                    p -> p.getOwner() != player && !s.caught.contains(p.getUUID())
+                            && p.getDeltaMovement().lengthSqr() > 0.01D);
+            for (Projectile projectile : flying) {
+                if (s.caught.size() >= 12 || !hasEnergy(player, 5)) break;
+                spend(player, 5);
+                s.caught.add(projectile.getUUID());
+                projectile.setNoGravity(true);
+                Vec3 at = projectile.position();
+                Network.effect(player, Network.FLASH, at, at.add(0, 1.0D, 0), 8);
+                sound(player, ModSounds.CATCH.get(), 1.0F, 1.2F);
+            }
+        }
+        int index = 0;
+        int count = s.caught.size();
+        var iterator = s.caught.iterator();
+        while (iterator.hasNext()) {
+            Entity entity = level.getEntity(iterator.next());
+            if (!(entity instanceof Projectile projectile) || !projectile.isAlive()) {
+                iterator.remove();
+                continue;
+            }
+            double angle = s.ticks * 0.12D + Math.PI * 2 * index / Math.max(1, count);
+            projectile.setPos(player.position().add(Math.cos(angle) * 1.8D,
+                    1.2D + Math.sin(s.ticks * 0.07D + index) * 0.2D, Math.sin(angle) * 1.8D));
+            projectile.setDeltaMovement(Vec3.ZERO);
+            projectile.hurtMarked = true;
+            index++;
+        }
+    }
+
+    /** Пойманные снаряды летят обратно туда, куда смотрит игрок. */
+    private static void releaseCaught(ServerPlayer player, Session s) {
+        if (s.caught.isEmpty()) return;
+        Vec3 look = player.getLookAngle();
+        for (UUID id : s.caught) {
+            Entity entity = player.serverLevel().getEntity(id);
+            if (entity instanceof Projectile projectile && projectile.isAlive()) {
+                projectile.setOwner(player);
+                projectile.setNoGravity(false);
+                projectile.shoot(look.x, look.y, look.z, 2.6F, 0.0F);
+                projectile.hurtMarked = true;
+            }
+        }
+        s.caught.clear();
+        sound(player, ModSounds.WHOOSH.get(), 1.2F);
+    }
+
     private static void sound(ServerPlayer player, SoundEvent sound, float pitch) {
-        player.serverLevel().playSound(null, player.blockPosition(), sound, SoundSource.PLAYERS, 1.0F, pitch);
+        sound(player, sound, 1.0F, pitch);
+    }
+
+    private static void sound(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
+        player.serverLevel().playSound(null, player.blockPosition(), sound, SoundSource.PLAYERS, volume, pitch);
     }
 
     private static Vec3 aim(ServerPlayer player, double range, Vec3 look) {
@@ -362,10 +443,12 @@ public final class Abilities {
         Vec3 end = target != null ? target.getBoundingBox().getCenter() : aim(player, 32.0D, look);
         int travel = Math.max(1, (int) (start.distanceTo(end) / 2.5D));
         Network.effect(player, Network.BOLT, start, end, travel);
-        sound(player, SoundEvents.FIREWORK_ROCKET_BLAST, 1.7F);
+        sound(player, ModSounds.SHOT.get(), 1.0F);
         float damage = RingData.getAbility(player).damage();
         later(travel, () -> {
             Network.effect(player, Network.BURST, end, end, 8);
+            player.serverLevel().playSound(null, BlockPos.containing(end), ModSounds.IMPACT.get(),
+                    SoundSource.PLAYERS, 0.5F, 1.8F);
             if (target != null && target.isAlive()) hurt(player, target, damage);
         });
     }
@@ -386,7 +469,7 @@ public final class Abilities {
         Vec3 start = muzzle(player);
         Vec3 end = aim(player, 18.0D, player.getLookAngle());
         Network.effect(player, Network.FIST, start, end, 12);
-        sound(player, SoundEvents.PISTON_EXTEND, 0.6F);
+        sound(player, ModSounds.WHOOSH.get(), 0.7F);
         float damage = Ability.FIST.damage();
         Vec3 look = player.getLookAngle();
         List<UUID> struck = new ArrayList<>();
@@ -409,11 +492,11 @@ public final class Abilities {
         LivingEntity target = aimEntity(player, 24.0D, player.getLookAngle());
         Vec3 end = target != null ? target.position() : aim(player, 24.0D, player.getLookAngle());
         Network.effect(player, Network.HAMMER, player.position(), end, 22);
-        sound(player, SoundEvents.BEACON_ACTIVATE, 0.6F);
+        sound(player, ModSounds.CHARGE.get(), 1.0F, 1.4F);
         float damage = Ability.HAMMER.damage();
         later(10, () -> {
-            player.serverLevel().playSound(null, BlockPos.containing(end), SoundEvents.ANVIL_LAND,
-                    SoundSource.PLAYERS, 1.2F, 0.5F);
+            player.serverLevel().playSound(null, BlockPos.containing(end), ModSounds.IMPACT.get(),
+                    SoundSource.PLAYERS, 1.4F, 0.7F);
             Network.effect(player, Network.NOVA, end, end, 10);
             for (LivingEntity mob : around(player, end, 3.5D)) {
                 hurt(player, mob, damage);
@@ -426,7 +509,7 @@ public final class Abilities {
     private static void nova(ServerPlayer player) {
         Vec3 center = player.position();
         Network.effect(player, Network.NOVA, center, center, 14);
-        sound(player, SoundEvents.GENERIC_EXPLODE, 1.4F);
+        sound(player, ModSounds.IMPACT.get(), 1.5F, 0.6F);
         for (LivingEntity mob : around(player, center, 6.0D)) {
             hurt(player, mob, Ability.NOVA.damage());
             mob.knockback(1.8D, player.getX() - mob.getX(), player.getZ() - mob.getZ());
@@ -440,7 +523,7 @@ public final class Abilities {
         s.grabbed = target.getUUID();
         s.grabbedId = target.getId();
         s.grabTicks = 0;
-        sound(player, SoundEvents.BEACON_POWER_SELECT, 0.8F);
+        sound(player, ModSounds.CATCH.get(), 0.7F);
         return true;
     }
 
@@ -453,7 +536,7 @@ public final class Abilities {
         target.setDeltaMovement(player.getLookAngle().scale(2.2D));
         target.hurtMarked = true;
         Network.effect(player, Network.BURST, target.position(), target.position(), 8);
-        sound(player, SoundEvents.BEACON_DEACTIVATE, 1.8F);
+        sound(player, ModSounds.WHOOSH.get(), 1.2F);
     }
 
     private static void tickGrab(ServerPlayer player, Session s) {
@@ -489,7 +572,7 @@ public final class Abilities {
                 }
             }
         }
-        if (placed) sound(player, SoundEvents.BEACON_ACTIVATE, 1.2F);
+        if (placed) sound(player, ModSounds.SUMMON.get(), 0.8F);
         return placed;
     }
 
@@ -498,7 +581,7 @@ public final class Abilities {
         Network.effect(player, Network.DASH, from, from.add(player.getLookAngle().scale(8.0D)), 12);
         player.setDeltaMovement(player.getLookAngle().scale(2.5D));
         player.hurtMarked = true;
-        sound(player, SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.0F);
+        sound(player, ModSounds.WHOOSH.get(), 1.0F);
     }
 
     private static void summon(ServerPlayer player, Ability ability) {
@@ -523,6 +606,6 @@ public final class Abilities {
         }
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
         Network.effect(player, Network.SUMMON, muzzle(player), muzzle(player), 8);
-        sound(player, SoundEvents.BEACON_POWER_SELECT, 1.4F);
+        sound(player, ModSounds.SUMMON.get(), 1.0F);
     }
 }
