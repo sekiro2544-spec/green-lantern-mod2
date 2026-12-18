@@ -63,5 +63,8 @@
  "item.powerring.suit_helmet": "Маска костюма",
  "item.powerring.suit_chestplate": "Нагрудник костюма",
  "item.powerring.suit_leggings": "Поножи костюма",
- "item.powerring.suit_boots": "Сапоги костюма"
+ "item.powerring.suit_boots": "Сапоги костюма",
+ "ability.powerring.gun": "Плазменная винтовка",
+ "item.powerring.construct_gun": "Энергетическая винтовка",
+ "subtitles.powerring.gun": "Выстрел винтовки"
 }

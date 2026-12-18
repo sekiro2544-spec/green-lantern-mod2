@@ -70,5 +70,13 @@
    }
   ],
   "subtitle": "subtitles.powerring.block"
+ },
+ "gun": {
+  "sounds": [
+   {
+    "name": "powerring:gun"
+   }
+  ],
+  "subtitle": "subtitles.powerring.gun"
  }
 }

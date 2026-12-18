@@ -63,5 +63,8 @@
  "item.powerring.suit_helmet": "Suit Mask",
  "item.powerring.suit_chestplate": "Suit Chestplate",
  "item.powerring.suit_leggings": "Suit Leggings",
- "item.powerring.suit_boots": "Suit Boots"
+ "item.powerring.suit_boots": "Suit Boots",
+ "ability.powerring.gun": "Plasma rifle",
+ "item.powerring.construct_gun": "Energy Rifle",
+ "subtitles.powerring.gun": "Rifle shot"
 }
