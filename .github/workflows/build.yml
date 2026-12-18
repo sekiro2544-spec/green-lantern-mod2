@@ -1,5 +1,7 @@
 name: Build mod
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -11,18 +13,34 @@ jobs:
           java-version: '17'
       - name: Build
         run: |
+          COUNT=$(find src -name '*.java' | wc -l)
+          echo "Java files: $COUNT"
+          test "$COUNT" -ge 15
           curl -fsSLo mdk.zip https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.1-47.4.10/forge-1.20.1-47.4.10-mdk.zip
           unzip -q mdk.zip -d mdk
           rm -rf mdk/src
-          ZIP=$(ls green_lantern*.zip | sort -V | tail -n 1)
-          unzip -q "$ZIP" 'src/*' -d mod
-          cp -r mod/src mdk/
+          cp -r src mdk/
           sed -i 's/^mod_id=.*/mod_id=powerring/' mdk/gradle.properties
           cd mdk
           chmod +x gradlew
           ./gradlew build --no-daemon
+      - name: Check the jar really contains the mod
+        run: |
+          JAR=$(ls mdk/build/libs/*.jar | head -n 1)
+          unzip -l "$JAR" | grep -q 'META-INF/mods.toml'
+          CLASSES=$(unzip -l "$JAR" | grep -c 'com/fanmod/powerring/.*\.class')
+          echo "Mod classes: $CLASSES"
+          test "$CLASSES" -ge 15
+          cp "$JAR" PowerRing.jar
       - uses: actions/upload-artifact@v7
         with:
           name: power-ring-mod
-          path: mdk/build/libs/*.jar
+          path: PowerRing.jar
           if-no-files-found: error
+      - name: Publish release with a plain .jar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" PowerRing.jar \
+            --title "Power Ring build ${{ github.run_number }}" \
+            --notes "Put PowerRing.jar into the mods folder (Forge 1.20.1)."
