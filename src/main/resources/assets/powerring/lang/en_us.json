@@ -59,5 +59,9 @@
  "subtitles.powerring.whoosh": "Energy whoosh",
  "subtitles.powerring.catch": "Energy catches",
  "subtitles.powerring.summon": "Energy takes shape",
- "subtitles.powerring.block": "Field deflects"
+ "subtitles.powerring.block": "Field deflects",
+ "item.powerring.suit_helmet": "Suit Mask",
+ "item.powerring.suit_chestplate": "Suit Chestplate",
+ "item.powerring.suit_leggings": "Suit Leggings",
+ "item.powerring.suit_boots": "Suit Boots"
 }

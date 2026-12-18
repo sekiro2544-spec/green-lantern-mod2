@@ -358,7 +358,6 @@ public final class Abilities {
                 projectile.setNoGravity(true);
                 Vec3 at = projectile.position();
                 Network.effect(player, Network.FLASH, at, at.add(0, 1.0D, 0), 8);
-                sound(player, ModSounds.CATCH.get(), 1.0F, 1.2F);
             }
         }
         int index = 0;

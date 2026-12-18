@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "pattern": ["LLL", "LEL", "L L"], "key": {"L": {"item": "minecraft:leather"}, "E": {"item": "minecraft:emerald"}}, "result": {"item": "powerring:suit_leggings"}}

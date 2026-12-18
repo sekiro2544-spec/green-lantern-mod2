@@ -34,6 +34,15 @@ public class PowerRingMod {
     public static final RegistryObject<Item> AXE = ITEMS.register("construct_axe", ConstructItems.Axe::new);
     public static final RegistryObject<Item> SHOVEL = ITEMS.register("construct_shovel", ConstructItems.Shovel::new);
 
+    public static final RegistryObject<Item> SUIT_HELMET = ITEMS.register("suit_helmet",
+            () -> new SuitItem(net.minecraft.world.item.ArmorItem.Type.HELMET));
+    public static final RegistryObject<Item> SUIT_CHEST = ITEMS.register("suit_chestplate",
+            () -> new SuitItem(net.minecraft.world.item.ArmorItem.Type.CHESTPLATE));
+    public static final RegistryObject<Item> SUIT_LEGS = ITEMS.register("suit_leggings",
+            () -> new SuitItem(net.minecraft.world.item.ArmorItem.Type.LEGGINGS));
+    public static final RegistryObject<Item> SUIT_BOOTS = ITEMS.register("suit_boots",
+            () -> new SuitItem(net.minecraft.world.item.ArmorItem.Type.BOOTS));
+
     public static final RegistryObject<Block> POWER_LANTERN = BLOCKS.register("power_lantern",
             () -> new PowerLanternBlock(BlockBehaviour.Properties.of()
                     .strength(2.0F).sound(SoundType.LANTERN).lightLevel(state -> 15).noOcclusion()));
@@ -53,6 +62,10 @@ public class PowerRingMod {
                     .displayItems((parameters, output) -> {
                         output.accept(POWER_RING.get());
                         output.accept(POWER_LANTERN_ITEM.get());
+                        output.accept(SUIT_HELMET.get());
+                        output.accept(SUIT_CHEST.get());
+                        output.accept(SUIT_LEGS.get());
+                        output.accept(SUIT_BOOTS.get());
                     })
                     .build());
 

@@ -59,5 +59,9 @@
  "subtitles.powerring.whoosh": "Свист энергии",
  "subtitles.powerring.catch": "Энергия перехватывает",
  "subtitles.powerring.summon": "Энергия принимает форму",
- "subtitles.powerring.block": "Поле отражает удар"
+ "subtitles.powerring.block": "Поле отражает удар",
+ "item.powerring.suit_helmet": "Маска костюма",
+ "item.powerring.suit_chestplate": "Нагрудник костюма",
+ "item.powerring.suit_leggings": "Поножи костюма",
+ "item.powerring.suit_boots": "Сапоги костюма"
 }
