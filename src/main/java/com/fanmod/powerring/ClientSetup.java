@@ -2,7 +2,6 @@ package com.fanmod.powerring;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -36,16 +35,18 @@ public class ClientSetup {
     }
 
     @SubscribeEvent
+    public static void definitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(SuitLayer.LAYER, SuitLayer::definition);
+    }
+
+    @SubscribeEvent
     public static void layers(EntityRenderersEvent.AddLayers event) {
         for (String skin : event.getSkins()) {
             PlayerRenderer renderer = event.getSkin(skin);
             if (renderer == null) continue;
-            boolean slim = "slim".equals(skin);
-            HumanoidModel<AbstractClientPlayer> outer = new HumanoidModel<>(event.getEntityModels().bakeLayer(
-                    slim ? ModelLayers.PLAYER_SLIM_OUTER_ARMOR : ModelLayers.PLAYER_OUTER_ARMOR));
-            HumanoidModel<AbstractClientPlayer> inner = new HumanoidModel<>(event.getEntityModels().bakeLayer(
-                    slim ? ModelLayers.PLAYER_SLIM_INNER_ARMOR : ModelLayers.PLAYER_INNER_ARMOR));
-            renderer.addLayer(new SuitLayer(renderer, outer, inner));
+            HumanoidModel<AbstractClientPlayer> suit = new HumanoidModel<>(
+                    event.getEntityModels().bakeLayer(SuitLayer.LAYER));
+            renderer.addLayer(new SuitLayer(renderer, suit));
         }
     }
 

@@ -14,6 +14,7 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -45,7 +46,7 @@ public class ClientEvents {
         return state != null && state.worn() ? state : null;
     }
 
-    private static boolean isFlying(Player player) {
+    static boolean isFlying(Player player) {
         Network.StateMessage state = worn(player);
         if (state == null) return false;
         return player == Minecraft.getInstance().player ? player.getAbilities().flying : state.flying();
@@ -196,6 +197,8 @@ public class ClientEvents {
         Player player = event.getEntity();
         PoseStack stack = event.getPoseStack();
         stack.pushPose();
+        // Шапка скина торчит из-под шлема
+        if (SuitLayer.wears(player, EquipmentSlot.HEAD)) event.getRenderer().getModel().hat.visible = false;
 
         boolean flying = isFlying(player);
         if (!flying && !isAiming(player)) return;
@@ -252,17 +255,18 @@ public class ClientEvents {
         }
     }
 
-    // Кольцо на руке от первого лица
+    // Перчатка с кольцом от первого лица
     @SubscribeEvent
     public static void onArm(RenderArmEvent event) {
         AbstractClientPlayer player = event.getPlayer();
         Network.StateMessage state = worn(player);
-        if (state == null || event.getArm() != HumanoidArm.RIGHT) return;
+        if (state == null) return;
+        boolean left = event.getArm() == HumanoidArm.LEFT;
         PoseStack stack = event.getPoseStack();
         stack.pushPose();
-        stack.translate(-5.0F / 16.0F, 2.0F / 16.0F, 0.0F);
-        stack.mulPose(Axis.ZP.rotation(0.05F));
-        SuitLayer.drawRing(stack, event.getMultiBufferSource(), event.getPackedLight(), player, state.energy() > 0);
+        stack.translate((left ? 5.0F : -5.0F) / 16.0F, 2.0F / 16.0F, 0.0F);
+        stack.mulPose(Axis.ZP.rotation(left ? -0.05F : 0.05F));
+        SuitLayer.firstPerson(stack, event.getMultiBufferSource(), event.getPackedLight(), state.energy() > 0, left);
         stack.popPose();
     }
 
