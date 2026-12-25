@@ -91,6 +91,14 @@ public class SuitLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
                 float t = phase - (float) Math.floor(phase);
                 glow(stack, buffers, GLOW[variant][f0], (1.0F - t) * pulse);
                 glow(stack, buffers, GLOW[variant][(f0 + 1) & 7], t * pulse);
+                // Всплеск света при выстреле и в полёте
+                ClientState.Fx cast = ClientState.CASTS.get(player.getUUID());
+                float surge = cast == null ? 0.0F : Math.max(0.0F, 1.0F - (cast.age + partialTick) / 10.0F);
+                if (ClientEvents.isFlying(player)) surge = Math.max(surge, (state.flags() & Abilities.FLAG_BOOST) != 0 ? 0.8F : 0.4F);
+                if (surge > 0.02F) {
+                    glow(stack, buffers, GLOW[variant][f0], (1.0F - t) * surge);
+                    glow(stack, buffers, GLOW[variant][(f0 + 1) & 7], t * surge);
+                }
             }
         }
 

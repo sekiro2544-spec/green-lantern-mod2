@@ -1,6 +1,10 @@
 package com.fanmod.powerring;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.util.RandomSource;
+import org.joml.Vector3f;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -27,6 +31,22 @@ public class PowerLanternBlock extends Block {
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
+    }
+
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+        double x = pos.getX() + 0.5D;
+        double y = pos.getY() + 0.5D;
+        double z = pos.getZ() + 0.5D;
+        if (random.nextInt(3) == 0) {
+            level.addParticle(new DustParticleOptions(new Vector3f(0.25F, 1.0F, 0.45F), 1.1F),
+                    x + (random.nextDouble() - 0.5D) * 0.5D, y + 0.1D + random.nextDouble() * 0.4D,
+                    z + (random.nextDouble() - 0.5D) * 0.5D, 0.0D, 0.04D, 0.0D);
+        }
+        if (random.nextInt(10) == 0) {
+            level.addParticle(ParticleTypes.END_ROD, x + (random.nextDouble() - 0.5D) * 0.3D, y + 0.9D,
+                    z + (random.nextDouble() - 0.5D) * 0.3D, 0.0D, 0.03D, 0.0D);
+        }
     }
 
     @Override

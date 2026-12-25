@@ -72,6 +72,25 @@ public final class ConstructItems {
         }
     }
 
+    /** Энергетический лук: ПКМ выпускает стрелу, пробивающую всех на линии. */
+    public static class Bow extends Item implements Construct {
+        public Bow() {
+            super(new Item.Properties().stacksTo(1));
+        }
+
+        @Override
+        public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+            keepOrVanish(stack, level, entity);
+        }
+
+        @Override
+        public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            ItemStack stack = player.getItemInHand(hand);
+            if (player instanceof ServerPlayer server) Abilities.fireBow(server);
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
+    }
+
     public static class Pickaxe extends PickaxeItem implements Construct {
         public Pickaxe() {
             super(Tiers.NETHERITE, 1, -2.6F, new Item.Properties());

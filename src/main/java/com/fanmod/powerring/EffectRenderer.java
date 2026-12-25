@@ -64,6 +64,7 @@ public class EffectRenderer {
     private static void continuous(PoseStack stack, MultiBufferSource buffers, AbstractClientPlayer player,
                                    Network.StateMessage state, float partial) {
         float time = player.tickCount + partial;
+        flightFx(stack, buffers, player, state, partial, time);
         if ((state.flags() & Abilities.FLAG_CATCH) != 0) {
             Vec3 body = player.getPosition(partial).add(0, 1.2D, 0);
             circle(stack, buffers, body, 1.8D, time * 0.12F, 0.02F, 200);
@@ -88,6 +89,75 @@ public class EffectRenderer {
                             0.025F, 200);
                 }
             }
+        }
+    }
+
+    private static final java.util.Map<java.util.UUID, Boolean> WAS_FLYING = new java.util.HashMap<>();
+    private static final java.util.Map<java.util.UUID, Integer> TAKEOFF = new java.util.HashMap<>();
+
+    /** Аура и шлейф в полёте, кольца при взлёте и вспышка кольца при выстреле. */
+    private static void flightFx(PoseStack stack, MultiBufferSource buffers, AbstractClientPlayer player,
+                                 Network.StateMessage state, float partial, float time) {
+        if (state.energy() <= 0) return;
+        boolean flying = ClientEvents.isFlying(player);
+        boolean was = Boolean.TRUE.equals(WAS_FLYING.get(player.getUUID()));
+        if (flying && !was) TAKEOFF.put(player.getUUID(), player.tickCount);
+        WAS_FLYING.put(player.getUUID(), flying);
+
+        Integer start = TAKEOFF.get(player.getUUID());
+        if (start != null) {
+            float age = player.tickCount + partial - start;
+            if (age > 16.0F) {
+                TAKEOFF.remove(player.getUUID());
+            } else {
+                float k = age / 16.0F;
+                Vec3 feet = player.getPosition(partial).add(0, 0.1D, 0);
+                circle(stack, buffers, feet, 0.4D + k * 3.2D, k * 2.0F, 0.07F, (int) (240 * (1.0F - k)));
+                circle(stack, buffers, feet.add(0, 0.25D, 0), 0.3D + k * 2.2D, -k * 3.0F, 0.04F,
+                        (int) (200 * (1.0F - k)));
+            }
+        }
+
+        if (flying) {
+            Vec3 base = player.getPosition(partial);
+            for (int strand = 0; strand < 2; strand++) {
+                Vec3 previous = null;
+                for (int i = 0; i <= 14; i++) {
+                    float y = i / 14.0F * 1.9F;
+                    float angle = strand * Mth.PI + y * 3.2F - time * 0.35F;
+                    Vec3 point = base.add(Mth.cos(angle) * 0.55D, y, Mth.sin(angle) * 0.55D);
+                    if (previous != null) Draw.line(stack, buffers, previous, point, 0.012F, 0x60FF98, 150);
+                    previous = point;
+                }
+            }
+            Vec3 velocity = new Vec3(player.getX() - player.xo, player.getY() - player.yo,
+                    player.getZ() - player.zo);
+            double speed = velocity.length();
+            if (speed > 0.05D) {
+                Vec3 dir = velocity.normalize().scale(-1.0D);
+                Vec3 center = base.add(0, 1.0D, 0);
+                Vec3 side = dir.cross(new Vec3(0, 1, 0));
+                side = side.lengthSqr() < 1.0E-4D ? new Vec3(1, 0, 0) : side.normalize();
+                Vec3 up = side.cross(dir).normalize();
+                for (int i = 0; i < 6; i++) {
+                    float a = i * 1.047F + time * 0.05F;
+                    Vec3 off = side.scale(Mth.cos(a) * 0.3D).add(up.scale(Mth.sin(a) * 0.3D));
+                    double len = 1.0D + Math.min(4.0D, speed * 8.0D);
+                    Draw.line(stack, buffers, center.add(off), center.add(off).add(dir.scale(len)), 0.015F,
+                            0x50FF88, 130);
+                }
+            }
+        }
+
+        ClientState.Fx cast = ClientState.CASTS.get(player.getUUID());
+        if (cast != null && cast.age < 6) {
+            float k = 1.0F - (cast.age + partial) / 6.0F;
+            Vec3 ring = ringPos(player, partial);
+            stack.pushPose();
+            stack.translate(ring.x, ring.y, ring.z);
+            stack.mulPose(Axis.YP.rotationDegrees(time * 30.0F));
+            Draw.energy(stack, buffers, 0, 0, 0, 0.1F * k + 0.02F, 0.1F * k + 0.02F, 0.1F * k + 0.02F, 230);
+            stack.popPose();
         }
     }
 
@@ -268,6 +338,40 @@ public class EffectRenderer {
         }
     }
 
+    /** Клетка из светящихся прутьев вокруг цели: растёт снизу вверх и гаснет перед концом. */
+    private static void cage(PoseStack stack, MultiBufferSource buffers, Vec3 center, Vec3 size, float age,
+                             int life) {
+        float grow = Mth.clamp(age / 8.0F, 0.0F, 1.0F);
+        float fade = Mth.clamp((life - age) / 12.0F, 0.0F, 1.0F);
+        int alpha = (int) (230 * fade * (0.75F + 0.25F * Mth.sin(age * 0.4F)));
+        double hx = size.x / 2.0D + 0.3D;
+        double hz = size.z / 2.0D + 0.3D;
+        double hy = size.y / 2.0D + 0.15D;
+        double bottom = center.y - hy;
+        double height = hy * 2.0D * grow;
+        int xs = Math.max(2, (int) Math.ceil(hx * 2.0D / 0.4D));
+        int zs = Math.max(2, (int) Math.ceil(hz * 2.0D / 0.4D));
+        for (int i = 0; i <= xs; i++) {
+            double x = center.x - hx + hx * 2.0D * i / xs;
+            for (double z : new double[] {center.z - hz, center.z + hz}) {
+                Draw.glow(stack, buffers, (float) x - 0.015F, (float) bottom, (float) z - 0.015F,
+                        (float) x + 0.015F, (float) (bottom + height), (float) z + 0.015F, 0x70FF9A, alpha);
+            }
+        }
+        for (int i = 1; i < zs; i++) {
+            double z = center.z - hz + hz * 2.0D * i / zs;
+            for (double x : new double[] {center.x - hx, center.x + hx}) {
+                Draw.glow(stack, buffers, (float) x - 0.015F, (float) bottom, (float) z - 0.015F,
+                        (float) x + 0.015F, (float) (bottom + height), (float) z + 0.015F, 0x70FF9A, alpha);
+            }
+        }
+        for (double y : new double[] {bottom + 0.02D, bottom + height, center.y}) {
+            if (y > bottom + height + 0.001D) continue;
+            Draw.glow(stack, buffers, (float) (center.x - hx), (float) y - 0.02F, (float) (center.z - hz),
+                    (float) (center.x + hx), (float) y + 0.02F, (float) (center.z + hz), 0x20E060, alpha / 4);
+        }
+    }
+
     private static void burstShape(PoseStack stack, MultiBufferSource buffers, Vec3 at, float t, float size) {
         for (int i = 0; i < 14; i++) {
             double y = 1.0D - 2.0D * (i + 0.5D) / 14;
@@ -337,6 +441,25 @@ public class EffectRenderer {
                 stack.popPose();
             }
             if (t > 0.3F) burstShape(stack, buffers, to, (t - 0.3F) / 0.7F, 0.5F);
+        } else if (m.type() == Network.ARROW) {
+            Vec3 path = to.subtract(from);
+            double length = Math.max(0.5D, path.length());
+            double headAt = Math.min(1.0D, t * 2.4D);
+            double tailAt = Math.max(0.0D, headAt - 12.0D / length);
+            int alpha = (int) (255 * (1.0F - t * t));
+            Vec3 head = from.add(path.scale(headAt));
+            Vec3 tail = from.add(path.scale(tailAt));
+            Draw.line(stack, buffers, tail, head, 0.03F, 0xF0FFF4, alpha);
+            Draw.line(stack, buffers, tail, head, 0.1F, 0x20E060, alpha / 2);
+            Draw.line(stack, buffers, tail, head, 0.2F, 0x10A040, alpha / 5);
+            stack.pushPose();
+            stack.translate(head.x, head.y, head.z);
+            Draw.face(stack, path);
+            Draw.energy(stack, buffers, 0, 0, 0.0F, 0.07F, 0.07F, 0.22F, alpha);
+            stack.popPose();
+            if (headAt >= 1.0D) burstShape(stack, buffers, to, Mth.clamp((t - 0.42F) / 0.58F, 0.0F, 1.0F), 1.1F);
+        } else if (m.type() == Network.CAGE) {
+            cage(stack, buffers, from, to, fx.age + partial, m.life());
         } else if (m.type() == Network.FLASH) {
             // Сота защитного поля там, откуда прилетело
             Vec3 toward = to.subtract(from);

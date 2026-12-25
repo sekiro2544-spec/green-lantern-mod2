@@ -66,5 +66,9 @@
  "item.powerring.suit_boots": "Suit Boots",
  "ability.powerring.gun": "Plasma rifle",
  "item.powerring.construct_gun": "Energy Rifle",
- "subtitles.powerring.gun": "Rifle shot"
+ "subtitles.powerring.gun": "Rifle shot",
+ "ability.powerring.bow": "Energy bow",
+ "ability.powerring.cage": "Energy cage",
+ "item.powerring.construct_bow": "Energy Bow",
+ "message.powerring.no_target": "No target"
 }

@@ -55,6 +55,10 @@ public class ClientSetup {
         event.registerAboveAll("ring_hud", (gui, graphics, partialTick, width, height) -> draw(graphics));
     }
 
+    private static float partialTickOf(Minecraft mc) {
+        return mc.getFrameTime();
+    }
+
     private static void draw(GuiGraphics graphics) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
@@ -69,6 +73,12 @@ public class ClientSetup {
         graphics.fill(30, 21, 130, 26, 0xFF06301A);
         graphics.fill(30, 21, 30 + 100 * state.energy() / PowerRingItem.MAX_ENERGY, 26, 0xFF33FF66);
         if ((state.flags() & Abilities.FLAG_CHARGE) != 0) {
+            int w = mc.getWindow().getGuiScaledWidth();
+            int h = mc.getWindow().getGuiScaledHeight();
+            int a = (int) (70 + 40 * Math.sin((mc.player.tickCount + partialTickOf(mc)) * 0.3D));
+            int edge = (a << 24) | 0x20FF60;
+            graphics.fillGradient(0, 0, w, h / 3, edge, 0x0020FF60);
+            graphics.fillGradient(0, h * 2 / 3, w, h, 0x0020FF60, edge);
             graphics.drawString(mc.font, Component.translatable("hud.powerring.charging",
                     state.energy() * 100 / PowerRingItem.MAX_ENERGY), 8, 46, 0x66FF99);
         }

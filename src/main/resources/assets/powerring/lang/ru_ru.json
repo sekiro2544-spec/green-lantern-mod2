@@ -66,5 +66,9 @@
  "item.powerring.suit_boots": "Сапоги костюма",
  "ability.powerring.gun": "Плазменная винтовка",
  "item.powerring.construct_gun": "Энергетическая винтовка",
- "subtitles.powerring.gun": "Выстрел винтовки"
+ "subtitles.powerring.gun": "Выстрел винтовки",
+ "ability.powerring.bow": "Энергетический лук",
+ "ability.powerring.cage": "Энергетическая клетка",
+ "item.powerring.construct_bow": "Энергетический лук",
+ "message.powerring.no_target": "Нет цели"
 }

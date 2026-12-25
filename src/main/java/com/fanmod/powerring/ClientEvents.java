@@ -56,6 +56,7 @@ public class ClientEvents {
         Network.StateMessage state = worn(player);
         return state != null && (ClientState.CASTS.containsKey(player.getUUID()) || state.grabbed() >= 0
                 || player.getMainHandItem().getItem() instanceof ConstructItems.Gun
+                || player.getMainHandItem().getItem() instanceof ConstructItems.Bow
                 || (state.flags() & (Abilities.FLAG_BEAM | Abilities.FLAG_SHIELD | Abilities.FLAG_CHARGE | Abilities.FLAG_CATCH)) != 0);
     }
 

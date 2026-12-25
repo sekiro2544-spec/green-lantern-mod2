@@ -16,7 +16,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class Network {
-    private static final String VERSION = "4";
+    private static final String VERSION = "5";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(PowerRingMod.MODID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -41,6 +41,8 @@ public final class Network {
     public static final int SONIC = 8;
     public static final int CHARGED = 9;
     public static final int TRACER = 10;
+    public static final int ARROW = 11;
+    public static final int CAGE = 12;
 
     public static void register() {
         CHANNEL.messageBuilder(KeyMessage.class, 0, NetworkDirection.PLAY_TO_SERVER)

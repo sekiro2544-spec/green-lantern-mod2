@@ -132,7 +132,7 @@ public final class Abilities {
         if (now < s.readyAt) return;
 
         if (ability == Ability.SWORD || ability == Ability.PICKAXE || ability == Ability.AXE
-                || ability == Ability.SHOVEL || ability == Ability.GUN) {
+                || ability == Ability.SHOVEL || ability == Ability.GUN || ability == Ability.BOW) {
             summon(player, ability);
             s.readyAt = now + ability.cooldown;
             return;
@@ -176,6 +176,9 @@ public final class Abilities {
                 if (!grab(player, s)) return;
             }
             case DASH -> dash(player);
+            case CAGE -> {
+                if (!cage(player)) return;
+            }
             default -> {
                 return;
             }
@@ -337,6 +340,58 @@ public final class Abilities {
         if (target != null) hurt(player, target, gun.damage());
         Network.effect(player, Network.TRACER, muzzle(player), end, 6);
         sound(player, ModSounds.GUN.get(), 0.9F, 0.95F + player.getRandom().nextFloat() * 0.1F);
+    }
+
+    /** Энергетический лук: стрела пробивает всех на линии. */
+    public static void fireBow(ServerPlayer player) {
+        if (!RingData.isWearing(player) || player.isSpectator()) return;
+        Session s = session(player);
+        long now = player.serverLevel().getGameTime();
+        if (now < s.gunReady) return;
+        Ability bow = Ability.BOW;
+        if (!hasEnergy(player, bow.cost())) {
+            noEnergy(player);
+            return;
+        }
+        spend(player, bow.cost());
+        s.gunReady = now + 14;
+        Vec3 look = player.getLookAngle();
+        Vec3 start = player.getEyePosition();
+        Vec3 end = aim(player, 56.0D, look);
+        AABB area = new AABB(start, end).inflate(1.0D);
+        for (LivingEntity mob : player.serverLevel().getEntitiesOfClass(LivingEntity.class, area,
+                m -> m != player && m.isAlive() && !m.isSpectator())) {
+            var hit = mob.getBoundingBox().inflate(0.3D).clip(start, end);
+            if (hit.isPresent()) {
+                hurt(player, mob, bow.damage());
+                mob.setDeltaMovement(mob.getDeltaMovement().add(look.scale(0.5D)));
+                mob.hurtMarked = true;
+            }
+        }
+        Network.effect(player, Network.ARROW, muzzle(player), end, 12);
+        sound(player, ModSounds.SHOT.get(), 1.0F, 0.6F);
+    }
+
+    /** Клетка: цель обездвижена на 6 секунд. */
+    private static boolean cage(ServerPlayer player) {
+        LivingEntity target = aimEntity(player, 24.0D, player.getLookAngle());
+        if (target == null) {
+            player.displayClientMessage(Component.translatable("message.powerring.no_target"), true);
+            return false;
+        }
+        int ticks = 120;
+        AABB box = target.getBoundingBox();
+        Network.effect(player, Network.CAGE, box.getCenter(),
+                new Vec3(box.getXsize(), box.getYsize(), box.getZsize()), ticks);
+        sound(player, ModSounds.SUMMON.get(), 1.0F, 0.8F);
+        target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, ticks, 9, false, false));
+        if (target instanceof net.minecraft.world.entity.Mob mob) {
+            boolean had = mob.isNoAi();
+            mob.setNoAi(true);
+            later(ticks, () -> mob.setNoAi(had));
+        }
+        return true;
     }
 
     public static boolean protects(ServerPlayer player) {
@@ -614,6 +669,7 @@ public final class Abilities {
             case PICKAXE -> PowerRingMod.PICKAXE.get();
             case AXE -> PowerRingMod.AXE.get();
             case GUN -> PowerRingMod.GUN.get();
+            case BOW -> PowerRingMod.BOW.get();
             default -> PowerRingMod.SHOVEL.get();
         };
         ItemStack main = player.getMainHandItem();

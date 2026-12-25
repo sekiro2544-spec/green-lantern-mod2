@@ -22,7 +22,9 @@ public enum Ability {
     PICKAXE(Category.TOOLS, 1, 0, 8),
     AXE(Category.TOOLS, 1, 0, 8),
     SHOVEL(Category.TOOLS, 1, 0, 8),
-    GUN(Category.TOOLS, 4, 6, 6);          // энергия за выстрел
+    GUN(Category.TOOLS, 4, 6, 6),          // энергия за выстрел
+    BOW(Category.TOOLS, 8, 14, 12),        // энергия за выстрел, пробивает всех на линии
+    CAGE(Category.UTILITY, 40, 0, 80);     // клетка на цели, секунды удержания фиксированы
 
     public enum Category {
         ATTACK("attack", "blast"),
