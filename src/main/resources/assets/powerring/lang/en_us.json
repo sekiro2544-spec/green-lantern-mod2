@@ -110,5 +110,15 @@
  "message.powerring.revived": "The Ring of Life brought you back",
  "message.powerring.suit_on": "Suit on",
  "message.powerring.suit_off": "Suit off",
- "key.powerring.suit": "Toggle suit"
+ "key.powerring.suit": "Toggle suit",
+ "entity.powerring.enemy_fear": "Fear Bearer",
+ "item.powerring.spawn_egg_fear": "Spawn Fear Bearer",
+ "entity.powerring.enemy_rage": "Rage Bearer",
+ "item.powerring.spawn_egg_rage": "Spawn Rage Bearer",
+ "entity.powerring.enemy_greed": "Greed Bearer",
+ "item.powerring.spawn_egg_greed": "Spawn Greed Bearer",
+ "entity.powerring.enemy_death": "Death Bearer",
+ "item.powerring.spawn_egg_death": "Spawn Death Bearer",
+ "entity.powerring.enemy_love": "Love Bearer",
+ "item.powerring.spawn_egg_love": "Spawn Love Bearer"
 }

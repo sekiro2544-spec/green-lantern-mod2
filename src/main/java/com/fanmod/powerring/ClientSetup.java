@@ -37,6 +37,14 @@ public class ClientSetup {
     }
 
     @SubscribeEvent
+    public static void renderers(net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+        for (Corps corps : PowerRingMod.ENEMY_CORPS) {
+            event.registerEntityRenderer(PowerRingMod.ENEMIES.get(corps).get(),
+                    context -> new EnemyRenderer(context, corps));
+        }
+    }
+
+    @SubscribeEvent
     public static void definitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(SuitLayer.LAYER, SuitLayer::definition);
     }

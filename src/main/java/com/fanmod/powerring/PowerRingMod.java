@@ -27,6 +27,8 @@ public class PowerRingMod {
 
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MODID);
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, MODID);
+    public static final DeferredRegister<net.minecraft.world.entity.EntityType<?>> ENTITIES =
+            DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MODID);
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
     public static final Map<Corps, RegistryObject<Item>> RINGS = new EnumMap<>(Corps.class);
@@ -40,6 +42,26 @@ public class PowerRingMod {
     }
 
     public static final RegistryObject<Item> POWER_RING = RINGS.get(Corps.WILL);
+
+    /** Тёмная сторона спектра: Корпуса, чьи носители нападают на игрока. */
+    public static final java.util.List<Corps> ENEMY_CORPS =
+            java.util.List.of(Corps.FEAR, Corps.RAGE, Corps.GREED, Corps.DEATH, Corps.LOVE);
+    public static final Map<Corps, RegistryObject<net.minecraft.world.entity.EntityType<SpectrumEnemy>>> ENEMIES =
+            new EnumMap<>(Corps.class);
+    public static final Map<Corps, RegistryObject<Item>> EGGS = new EnumMap<>(Corps.class);
+
+    static {
+        for (Corps corps : ENEMY_CORPS) {
+            ENEMIES.put(corps, ENTITIES.register("enemy_" + corps.id,
+                    () -> net.minecraft.world.entity.EntityType.Builder.<SpectrumEnemy>of(
+                            (type, level) -> new SpectrumEnemy(type, level, corps),
+                            net.minecraft.world.entity.MobCategory.MONSTER)
+                            .sized(0.6F, 1.95F).clientTrackingRange(8).build("enemy_" + corps.id)));
+            EGGS.put(corps, ITEMS.register("spawn_egg_" + corps.id,
+                    () -> new net.minecraftforge.common.ForgeSpawnEggItem(ENEMIES.get(corps), corps.plate,
+                            corps.glow, new Item.Properties())));
+        }
+    }
 
     public static final RegistryObject<Item> SWORD = ITEMS.register("construct_sword", ConstructItems.Sword::new);
     public static final RegistryObject<Item> PICKAXE = ITEMS.register("construct_pickaxe", ConstructItems.Pickaxe::new);
@@ -80,6 +102,7 @@ public class PowerRingMod {
                     .displayItems((parameters, output) -> {
                         for (Corps corps : Corps.values()) output.accept(RINGS.get(corps).get());
                         for (Corps corps : Corps.values()) output.accept(LANTERNS.get(corps).get());
+                        for (Corps corps : ENEMY_CORPS) output.accept(EGGS.get(corps).get());
                         output.accept(SUIT_HELMET.get());
                         output.accept(SUIT_CHEST.get());
                         output.accept(SUIT_LEGS.get());
@@ -90,6 +113,7 @@ public class PowerRingMod {
     public PowerRingMod() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         BLOCKS.register(bus);
+        ENTITIES.register(bus);
         ITEMS.register(bus);
         TABS.register(bus);
         ModSounds.SOUNDS.register(bus);

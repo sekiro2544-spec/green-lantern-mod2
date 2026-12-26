@@ -110,5 +110,15 @@
  "message.powerring.revived": "Кольцо Жизни вернуло вас",
  "message.powerring.suit_on": "Костюм надет",
  "message.powerring.suit_off": "Костюм снят",
- "key.powerring.suit": "Надеть или снять костюм"
+ "key.powerring.suit": "Надеть или снять костюм",
+ "entity.powerring.enemy_fear": "Носитель Страха",
+ "item.powerring.spawn_egg_fear": "Яйцо призыва: Носитель Страха",
+ "entity.powerring.enemy_rage": "Носитель Гнева",
+ "item.powerring.spawn_egg_rage": "Яйцо призыва: Носитель Гнева",
+ "entity.powerring.enemy_greed": "Носитель Алчности",
+ "item.powerring.spawn_egg_greed": "Яйцо призыва: Носитель Алчности",
+ "entity.powerring.enemy_death": "Носитель Смерти",
+ "item.powerring.spawn_egg_death": "Яйцо призыва: Носитель Смерти",
+ "entity.powerring.enemy_love": "Носитель Любви",
+ "item.powerring.spawn_egg_love": "Яйцо призыва: Носитель Любви"
 }
