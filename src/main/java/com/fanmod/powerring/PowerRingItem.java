@@ -25,8 +25,11 @@ public class PowerRingItem extends Item {
     public static final DustParticleOptions GREEN =
             new DustParticleOptions(new Vector3f(0.1F, 1.0F, 0.25F), 1.0F);
 
-    public PowerRingItem(Properties properties) {
+    public final Corps corps;
+
+    public PowerRingItem(Corps corps, Properties properties) {
         super(properties);
+        this.corps = corps;
     }
 
     public static int getEnergy(ItemStack stack) {
@@ -68,11 +71,14 @@ public class PowerRingItem extends Item {
 
     @Override
     public int getBarColor(ItemStack stack) {
-        return 0x33FF55;
+        return corps.glow;
     }
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(Component.translatable(corps.key()).withStyle(net.minecraft.network.chat.Style.EMPTY
+                .withColor(corps.glow)));
+        tooltip.add(Component.translatable(corps.loreKey()).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.powerring.energy", getEnergy(stack), MAX_ENERGY)
                 .withStyle(ChatFormatting.GREEN));
         tooltip.add(Component.translatable("tooltip.powerring.help").withStyle(ChatFormatting.GRAY));

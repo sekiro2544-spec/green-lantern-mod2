@@ -1,1 +1,31 @@
-{"variants":{"":{"model":"powerring:block/power_lantern"}}}
+{
+ "variants": {
+  "corps=0": {
+   "model": "powerring:block/power_lantern"
+  },
+  "corps=1": {
+   "model": "powerring:block/power_lantern_fear"
+  },
+  "corps=2": {
+   "model": "powerring:block/power_lantern_rage"
+  },
+  "corps=3": {
+   "model": "powerring:block/power_lantern_greed"
+  },
+  "corps=4": {
+   "model": "powerring:block/power_lantern_hope"
+  },
+  "corps=5": {
+   "model": "powerring:block/power_lantern_compassion"
+  },
+  "corps=6": {
+   "model": "powerring:block/power_lantern_love"
+  },
+  "corps=7": {
+   "model": "powerring:block/power_lantern_death"
+  },
+  "corps=8": {
+   "model": "powerring:block/power_lantern_life"
+  }
+ }
+}

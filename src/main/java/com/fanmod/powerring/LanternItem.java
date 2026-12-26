@@ -13,8 +13,18 @@ import net.minecraft.world.level.block.Block;
 
 /** Фонарь: ПКМ заряжает кольцо, Shift+ПКМ по блоку ставит фонарь. */
 public class LanternItem extends BlockItem {
-    public LanternItem(Block block, Properties properties) {
+    public final Corps corps;
+
+    public LanternItem(Block block, Properties properties, Corps corps) {
         super(block, properties);
+        this.corps = corps;
+    }
+
+    @Override
+    protected net.minecraft.world.level.block.state.BlockState getPlacementState(
+            net.minecraft.world.item.context.BlockPlaceContext context) {
+        net.minecraft.world.level.block.state.BlockState state = super.getPlacementState(context);
+        return state == null ? null : state.setValue(PowerLanternBlock.CORPS, corps.ordinal());
     }
 
     @Override

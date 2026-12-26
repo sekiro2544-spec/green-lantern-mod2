@@ -24,8 +24,18 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class PowerLanternBlock extends Block {
     private static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 16, 14);
 
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty CORPS =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("corps", 0, 8);
+
     public PowerLanternBlock(Properties properties) {
         super(properties);
+        registerDefaultState(stateDefinition.any().setValue(CORPS, 0));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(
+            net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(CORPS);
     }
 
     @Override
@@ -39,7 +49,9 @@ public class PowerLanternBlock extends Block {
         double y = pos.getY() + 0.5D;
         double z = pos.getZ() + 0.5D;
         if (random.nextInt(3) == 0) {
-            level.addParticle(new DustParticleOptions(new Vector3f(0.25F, 1.0F, 0.45F), 1.1F),
+            int glow = Corps.byIndex(state.getValue(CORPS)).glow;
+            level.addParticle(new DustParticleOptions(new Vector3f((glow >> 16 & 255) / 255.0F,
+                    (glow >> 8 & 255) / 255.0F, (glow & 255) / 255.0F), 1.1F),
                     x + (random.nextDouble() - 0.5D) * 0.5D, y + 0.1D + random.nextDouble() * 0.4D,
                     z + (random.nextDouble() - 0.5D) * 0.5D, 0.0D, 0.04D, 0.0D);
         }
@@ -57,6 +69,12 @@ public class PowerLanternBlock extends Block {
         boolean worn = RingData.wears(player);
         if (!holding && !worn) return InteractionResult.PASS;
 
+        Corps lamp = Corps.byIndex(state.getValue(CORPS));
+        Corps mine = holding ? ((PowerRingItem) held.getItem()).corps : RingData.getCorps(player);
+        if (mine != lamp) {
+            if (!level.isClientSide) player.displayClientMessage(Component.translatable("message.powerring.wrong_lantern"), true);
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (player instanceof ServerPlayer server) {
             if (holding) {
                 // Ненадетое кольцо заряжается сразу

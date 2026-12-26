@@ -1,5 +1,8 @@
 package com.fanmod.powerring;
 
+import java.util.EnumMap;
+import java.util.Map;
+
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -26,8 +29,17 @@ public class PowerRingMod {
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, MODID);
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
-    public static final RegistryObject<Item> POWER_RING = ITEMS.register("power_ring",
-            () -> new PowerRingItem(new Item.Properties().stacksTo(1)));
+    public static final Map<Corps, RegistryObject<Item>> RINGS = new EnumMap<>(Corps.class);
+    public static final Map<Corps, RegistryObject<Item>> LANTERNS = new EnumMap<>(Corps.class);
+
+    static {
+        for (Corps corps : Corps.values()) {
+            RINGS.put(corps, ITEMS.register(corps == Corps.WILL ? "power_ring" : "ring_" + corps.id,
+                    () -> new PowerRingItem(corps, new Item.Properties().stacksTo(1))));
+        }
+    }
+
+    public static final RegistryObject<Item> POWER_RING = RINGS.get(Corps.WILL);
 
     public static final RegistryObject<Item> SWORD = ITEMS.register("construct_sword", ConstructItems.Sword::new);
     public static final RegistryObject<Item> PICKAXE = ITEMS.register("construct_pickaxe", ConstructItems.Pickaxe::new);
@@ -54,16 +66,20 @@ public class PowerRingMod {
                     .strength(2.0F, 1200.0F).sound(SoundType.GLASS).lightLevel(state -> 10)
                     .pushReaction(PushReaction.BLOCK).noLootTable().noOcclusion()));
 
-    public static final RegistryObject<Item> POWER_LANTERN_ITEM = ITEMS.register("power_lantern",
-            () -> new LanternItem(POWER_LANTERN.get(), new Item.Properties()));
+    static {
+        for (Corps corps : Corps.values()) {
+            LANTERNS.put(corps, ITEMS.register(corps == Corps.WILL ? "power_lantern" : "lantern_" + corps.id,
+                    () -> new LanternItem(POWER_LANTERN.get(), new Item.Properties(), corps)));
+        }
+    }
 
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("main",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.powerring"))
                     .icon(() -> new ItemStack(POWER_RING.get()))
                     .displayItems((parameters, output) -> {
-                        output.accept(POWER_RING.get());
-                        output.accept(POWER_LANTERN_ITEM.get());
+                        for (Corps corps : Corps.values()) output.accept(RINGS.get(corps).get());
+                        for (Corps corps : Corps.values()) output.accept(LANTERNS.get(corps).get());
                         output.accept(SUIT_HELMET.get());
                         output.accept(SUIT_CHEST.get());
                         output.accept(SUIT_LEGS.get());

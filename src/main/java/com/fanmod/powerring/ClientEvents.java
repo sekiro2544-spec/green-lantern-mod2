@@ -92,6 +92,9 @@ public class ClientEvents {
             if (worn(mc.player) != null) mc.setScreen(new AbilityScreen());
         }
         while (ClientSetup.REMOVE.consumeClick()) send(Network.REMOVE);
+        while (ClientSetup.SUIT.consumeClick()) {
+            if (worn(mc.player) != null) send(Network.SUIT);
+        }
 
         if (mc.isPaused()) return;
         ClientState.tick();
@@ -264,11 +267,13 @@ public class ClientEvents {
         if (state == null) return;
         boolean left = event.getArm() == HumanoidArm.LEFT;
         PoseStack stack = event.getPoseStack();
+        Draw.setCorps(Corps.byIndex(state.corps()));
         stack.pushPose();
         stack.translate((left ? 5.0F : -5.0F) / 16.0F, 2.0F / 16.0F, 0.0F);
         stack.mulPose(Axis.ZP.rotation(left ? -0.05F : 0.05F));
         SuitLayer.firstPerson(stack, event.getMultiBufferSource(), event.getPackedLight(), state.energy() > 0, left);
         stack.popPose();
+        Draw.setCorps(Corps.WILL);
     }
 
     @SubscribeEvent

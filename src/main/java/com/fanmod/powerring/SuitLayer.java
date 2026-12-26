@@ -55,10 +55,24 @@ public class SuitLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
         return player.getItemBySlot(slot).getItem() instanceof SuitItem;
     }
 
+    private static final java.util.Map<java.util.UUID, Boolean> WAS_SUIT = new java.util.HashMap<>();
+    private static final java.util.Map<java.util.UUID, Integer> SUIT_START = new java.util.HashMap<>();
+
     @Override
     public void render(PoseStack stack, MultiBufferSource buffers, int light, AbstractClientPlayer player,
                        float limbSwing, float limbSwingAmount, float partialTick, float age,
                        float headYaw, float headPitch) {
+        Network.StateMessage st = ClientState.PLAYERS.get(player.getUUID());
+        Draw.setCorps(st != null ? Corps.byIndex(st.corps()) : Corps.WILL);
+        try {
+            renderSuit(stack, buffers, light, player, partialTick);
+        } finally {
+            Draw.setCorps(Corps.WILL);
+        }
+    }
+
+    private void renderSuit(PoseStack stack, MultiBufferSource buffers, int light, AbstractClientPlayer player,
+                            float partialTick) {
         if (player.isInvisible()) return;
         Network.StateMessage state = ClientState.PLAYERS.get(player.getUUID());
         boolean ring = state != null && state.worn();
@@ -66,10 +80,22 @@ public class SuitLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
         float time = player.tickCount + partialTick;
         float pulse = 0.82F + 0.18F * Mth.sin(time * 0.15F);
 
-        boolean head = wears(player, EquipmentSlot.HEAD);
-        boolean chest = wears(player, EquipmentSlot.CHEST);
-        boolean legs = wears(player, EquipmentSlot.LEGS);
-        boolean feet = wears(player, EquipmentSlot.FEET);
+        boolean suitOn = ring && state.suit();
+        boolean wasOn = Boolean.TRUE.equals(WAS_SUIT.get(player.getUUID()));
+        if (suitOn && !wasOn) SUIT_START.put(player.getUUID(), player.tickCount);
+        WAS_SUIT.put(player.getUUID(), suitOn);
+        float appear = 1.0F;
+        Integer startTick = SUIT_START.get(player.getUUID());
+        if (startTick != null) {
+            appear = Mth.clamp((time - startTick) / 20.0F, 0.0F, 1.0F);
+            if (appear >= 1.0F) SUIT_START.remove(player.getUUID());
+        }
+        boolean details = appear > 0.7F;
+        Corps corps = Draw.corps();
+        boolean head = suitOn || wears(player, EquipmentSlot.HEAD);
+        boolean chest = suitOn || wears(player, EquipmentSlot.CHEST);
+        boolean legs = suitOn || wears(player, EquipmentSlot.LEGS);
+        boolean feet = suitOn || wears(player, EquipmentSlot.FEET);
         PlayerModel<AbstractClientPlayer> model = getParentModel();
 
         if (head || chest || legs || feet) {
@@ -82,15 +108,18 @@ public class SuitLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
             suit.leftArm.visible = chest;
             suit.rightLeg.visible = legs || feet;
             suit.leftLeg.visible = legs || feet;
-            suit.renderToBuffer(stack, buffers.getBuffer(RenderType.entityCutoutNoCull(BASE[variant])), light,
-                    LivingEntityRenderer.getOverlayCoords(player, 0.0F), 1.0F, 1.0F, 1.0F, 1.0F);
+            RenderType type = appear < 1.0F ? RenderType.entityTranslucent(BASE[variant])
+                    : RenderType.entityCutoutNoCull(BASE[variant]);
+            suit.renderToBuffer(stack, buffers.getBuffer(type), light,
+                    LivingEntityRenderer.getOverlayCoords(player, 0.0F), corps.mult[0], corps.mult[1],
+                    corps.mult[2], appear);
             if (powered) {
                 // Энергия бежит по линиям костюма: плавно смешиваем два соседних кадра
                 float phase = time * 0.5F;
                 int f0 = Math.floorMod((int) Math.floor(phase), 8);
                 float t = phase - (float) Math.floor(phase);
-                glow(stack, buffers, GLOW[variant][f0], (1.0F - t) * pulse);
-                glow(stack, buffers, GLOW[variant][(f0 + 1) & 7], t * pulse);
+                glow(stack, buffers, GLOW[variant][f0], (1.0F - t) * pulse * appear);
+                glow(stack, buffers, GLOW[variant][(f0 + 1) & 7], t * pulse * appear);
                 // Всплеск света при выстреле и в полёте
                 ClientState.Fx cast = ClientState.CASTS.get(player.getUUID());
                 float surge = cast == null ? 0.0F : Math.max(0.0F, 1.0F - (cast.age + partialTick) / 10.0F);
@@ -103,13 +132,13 @@ public class SuitLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
         }
 
         // Объёмные детали на частях тела
-        if (head) {
+        if (head && details) {
             stack.pushPose();
             model.head.translateAndRotate(stack);
             parts(stack, buffers, light, SuitParts.HEAD, false, powered, pulse, false);
             stack.popPose();
         }
-        if (chest) {
+        if (chest && details) {
             stack.pushPose();
             model.body.translateAndRotate(stack);
             parts(stack, buffers, light, SuitParts.TORSO, false, powered, pulse, false);
@@ -127,7 +156,7 @@ public class SuitLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
             parts(stack, buffers, light, SuitParts.ARM, true, powered, pulse, false);
             stack.popPose();
         }
-        if (legs || feet) {
+        if ((legs || feet) && details) {
             for (int side = 0; side < 2; side++) {
                 stack.pushPose();
                 (side == 0 ? model.rightLeg : model.leftLeg).translateAndRotate(stack);
@@ -152,8 +181,10 @@ public class SuitLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
 
     private void glow(PoseStack stack, MultiBufferSource buffers, ResourceLocation texture, float alpha) {
         if (alpha <= 0.01F) return;
+        int c = Draw.corps().glow;
         suit.renderToBuffer(stack, buffers.getBuffer(RenderType.eyes(texture)), Draw.FULL_BRIGHT,
-                OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, Mth.clamp(alpha, 0.0F, 1.0F));
+                OverlayTexture.NO_OVERLAY, (c >> 16 & 255) / 255.0F, (c >> 8 & 255) / 255.0F, (c & 255) / 255.0F,
+                Mth.clamp(alpha, 0.0F, 1.0F));
     }
 
     /** Кулак: на первом лице закрывает всю руку рукавом. */
@@ -181,7 +212,7 @@ public class SuitLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
                 lamp(stack, buffers, powered, pulse, x1, p[1], p[2], x2, p[4], p[5]);
             } else {
                 Draw.solid(stack, buffers, light, x1 / 16, p[1] / 16, p[2] / 16, x2 / 16, p[4] / 16, p[5] / 16,
-                        (int) p[6]);
+                        Draw.corps().armor((int) p[6]));
             }
         }
     }
@@ -194,7 +225,8 @@ public class SuitLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
             Draw.glow(stack, buffers, (x1 - g) / 16, (y1 - g) / 16, (z1 - g) / 16, (x2 + g) / 16, (y2 + g) / 16,
                     (z2 + g) / 16, 0x20F060, (int) (85 * pulse));
         } else {
-            Draw.solid(stack, buffers, 0xF000F0, x1 / 16, y1 / 16, z1 / 16, x2 / 16, y2 / 16, z2 / 16, 0x1F5A3A);
+            Draw.solid(stack, buffers, 0xF000F0, x1 / 16, y1 / 16, z1 / 16, x2 / 16, y2 / 16, z2 / 16,
+                    Draw.corps().armor(0x2A4C36));
         }
     }
 
@@ -220,7 +252,7 @@ public class SuitLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
         stack.translate(0.0D, cy / 16.0D, surface / 16.0D);
         stack.scale(0.42F, 0.42F, 0.42F);
         stack.translate(0.0D, -cy / 16.0D, -surface / 16.0D);
-        int metal = 0x0B1B15;
+        int metal = Draw.corps().armor(0x0B140F);
         Draw.solid(stack, buffers, light, -3.2F / 16, (cy - 3.8F) / 16, (surface - 0.7F) / 16, 3.2F / 16,
                 (cy + 3.8F) / 16, (surface + 0.2F) / 16, metal);
         Draw.solid(stack, buffers, light, -3.8F / 16, (cy - 3.2F) / 16, (surface - 0.7F) / 16, 3.8F / 16,

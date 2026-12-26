@@ -24,9 +24,21 @@ public final class Draw {
     private static final float[][] NORMALS = {
             {0, 0, -1}, {0, 0, 1}, {0, -1, 0}, {0, 1, 0}, {-1, 0, 0}, {1, 0, 0}};
 
+    private static Corps tint = Corps.WILL;
+
+    /** Все светящиеся детали ниже рисуются в цвете этого Корпуса. */
+    public static void setCorps(Corps corps) {
+        tint = corps == null ? Corps.WILL : corps;
+    }
+
+    public static Corps corps() {
+        return tint;
+    }
+
     public static void glow(PoseStack stack, MultiBufferSource buffers,
                             float x1, float y1, float z1, float x2, float y2, float z2,
                             int rgb, int alpha) {
+        rgb = tint.recolor(rgb);
         VertexConsumer out = buffers.getBuffer(RenderType.lightning());
         Matrix4f m = stack.last().pose();
         for (int[] face : FACES) {

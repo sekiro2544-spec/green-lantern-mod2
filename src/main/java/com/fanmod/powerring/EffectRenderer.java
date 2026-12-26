@@ -39,11 +39,18 @@ public class EffectRenderer {
         stack.pushPose();
         stack.translate(-camera.x, -camera.y, -camera.z);
 
-        for (ClientState.Fx fx : ClientState.EFFECTS) effect(stack, buffers, fx, partial);
+        for (ClientState.Fx fx : ClientState.EFFECTS) {
+            Draw.setCorps(Corps.byIndex(fx.data.corps()));
+            effect(stack, buffers, fx, partial);
+        }
         for (AbstractClientPlayer player : mc.level.players()) {
             Network.StateMessage state = ClientState.PLAYERS.get(player.getUUID());
-            if (state != null && state.worn()) continuous(stack, buffers, player, state, partial);
+            if (state != null && state.worn()) {
+                Draw.setCorps(Corps.byIndex(state.corps()));
+                continuous(stack, buffers, player, state, partial);
+            }
         }
+        Draw.setCorps(Corps.WILL);
 
         stack.popPose();
         buffers.endBatch(RenderType.lightning());
@@ -460,6 +467,15 @@ public class EffectRenderer {
             if (headAt >= 1.0D) burstShape(stack, buffers, to, Mth.clamp((t - 0.42F) / 0.58F, 0.0F, 1.0F), 1.1F);
         } else if (m.type() == Network.CAGE) {
             cage(stack, buffers, from, to, fx.age + partial, m.life());
+        } else if (m.type() == Network.SUITUP) {
+            for (int k = 0; k < 3; k++) {
+                float tt = Mth.clamp(t * 1.3F - k * 0.15F, 0.0F, 1.0F);
+                if (tt <= 0.0F || tt >= 1.0F) continue;
+                double y = from.y + tt * 2.2D;
+                circle(stack, buffers, new Vec3(from.x, y, from.z), 0.95D - 0.3D * Math.sin(tt * Math.PI),
+                        tt * 6.0F, 0.04F, (int) (230 * (1.0F - tt)));
+            }
+            burstShape(stack, buffers, from.add(0, 1.0D, 0), t, 1.6F);
         } else if (m.type() == Network.FLASH) {
             // Сота защитного поля там, откуда прилетело
             Vec3 toward = to.subtract(from);

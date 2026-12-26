@@ -8,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 public final class RingData {
     private static final String RING = "powerring_ring";
     private static final String ABILITY = "powerring_ability";
+    private static final String SUIT = "powerring_suit";
 
     private static CompoundTag root(Player player) {
         CompoundTag data = player.getPersistentData();
@@ -37,6 +38,27 @@ public final class RingData {
         } else {
             root(player).put(RING, stack.save(new CompoundTag()));
         }
+    }
+
+    public static Corps getCorps(Player player) {
+        ItemStack ring = getRing(player);
+        return ring.getItem() instanceof PowerRingItem item ? item.corps : Corps.WILL;
+    }
+
+    public static boolean isSuit(Player player) {
+        return isWearing(player) && root(player).getBoolean(SUIT);
+    }
+
+    public static void setSuit(Player player, boolean on) {
+        root(player).putBoolean(SUIT, on);
+    }
+
+    public static long getRevive(Player player) {
+        return root(player).getLong("powerring_revive");
+    }
+
+    public static void setRevive(Player player, long time) {
+        root(player).putLong("powerring_revive", time);
     }
 
     public static int getEnergy(Player player) {

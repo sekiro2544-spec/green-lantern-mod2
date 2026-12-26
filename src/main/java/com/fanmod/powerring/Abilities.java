@@ -100,12 +100,17 @@ public final class Abilities {
         return player.getAbilities().instabuild;
     }
 
+    private static int scaled(ServerPlayer player, int cost) {
+        return Math.max(cost > 0 ? 1 : 0, Math.round(cost * RingData.getCorps(player).costMul));
+    }
+
     private static boolean hasEnergy(ServerPlayer player, int cost) {
-        return free(player) || RingData.getEnergy(player) >= cost && RingData.getEnergy(player) > 0;
+        int need = scaled(player, cost);
+        return free(player) || RingData.getEnergy(player) >= need && RingData.getEnergy(player) > 0;
     }
 
     private static void spend(ServerPlayer player, int cost) {
-        if (!free(player)) RingData.setEnergy(player, RingData.getEnergy(player) - cost);
+        if (!free(player)) RingData.setEnergy(player, RingData.getEnergy(player) - scaled(player, cost));
     }
 
     private static void noEnergy(ServerPlayer player) {
@@ -212,6 +217,7 @@ public final class Abilities {
             return;
         }
         s.ticks++;
+        CorpsEvents.passive(player, RingData.getCorps(player));
         tickCharge(player, s);
         intercept(player, s);
 
@@ -224,10 +230,10 @@ public final class Abilities {
                 releaseCaught(player, s);
                 noEnergy(player);
             } else {
-                s.drain += ability.cost() / 20.0F;
+                s.drain += ability.cost() * RingData.getCorps(player).costMul / 20.0F;
                 int whole = (int) s.drain;
                 s.drain -= whole;
-                spend(player, whole);
+                if (!free(player)) RingData.setEnergy(player, RingData.getEnergy(player) - whole);
             }
         }
 
@@ -262,15 +268,19 @@ public final class Abilities {
             player.displayClientMessage(Component.translatable("message.powerring.full"), true);
             return;
         }
+        Corps lamp1 = lanternCorps(player, lamp);
+        if (lamp1 != RingData.getCorps(player)) {
+            player.displayClientMessage(Component.translatable("message.powerring.wrong_lantern"), true);
+            return;
+        }
         s.beam = false;
         s.shield = false;
         s.lamp = lamp;
         s.charge = CHARGE_TIME;
-        Item lantern = PowerRingMod.POWER_LANTERN_ITEM.get();
         ItemStack main = player.getMainHandItem();
         ItemStack off = player.getOffhandItem();
         // Кольцо на правой руке, поэтому фонарь на время перекладывается в левую
-        if (lamp == null && main.getItem() == lantern && off.getItem() != lantern) {
+        if (lamp == null && main.getItem() instanceof LanternItem && !(off.getItem() instanceof LanternItem)) {
             player.setItemInHand(InteractionHand.OFF_HAND, main);
             player.setItemInHand(InteractionHand.MAIN_HAND, off);
             s.movedLamp = main;
@@ -279,6 +289,20 @@ public final class Abilities {
         }
         sound(player, ModSounds.CHARGE.get(), 1.0F);
         Network.sync(player);
+    }
+
+    /** Цвет батареи: блок смотрит в состояние, фонарь в руке в предмет. */
+    private static Corps lanternCorps(ServerPlayer player, BlockPos lamp) {
+        if (lamp != null) {
+            net.minecraft.world.level.block.state.BlockState state = player.serverLevel().getBlockState(lamp);
+            return state.getBlock() instanceof PowerLanternBlock
+                    ? Corps.byIndex(state.getValue(PowerLanternBlock.CORPS)) : Corps.WILL;
+        }
+        ItemStack main = player.getMainHandItem();
+        ItemStack off = player.getOffhandItem();
+        if (main.getItem() instanceof LanternItem item) return item.corps;
+        if (off.getItem() instanceof LanternItem item) return item.corps;
+        return Corps.WILL;
     }
 
     private static void restoreHands(ServerPlayer player, Session s) {
@@ -296,11 +320,11 @@ public final class Abilities {
 
     private static void tickCharge(ServerPlayer player, Session s) {
         if (s.charge <= 0) return;
-        Item lantern = PowerRingMod.POWER_LANTERN_ITEM.get();
         boolean valid = s.lamp != null
                 ? player.serverLevel().getBlockState(s.lamp).getBlock() == PowerRingMod.POWER_LANTERN.get()
                         && player.position().distanceTo(Vec3.atCenterOf(s.lamp)) < 5.0D
-                : player.getOffhandItem().getItem() == lantern || player.getMainHandItem().getItem() == lantern;
+                : player.getOffhandItem().getItem() instanceof LanternItem
+                        || player.getMainHandItem().getItem() instanceof LanternItem;
         if (!valid) {
             s.charge = 0;
             restoreHands(player, s);
@@ -507,7 +531,16 @@ public final class Abilities {
     }
 
     private static void hurt(ServerPlayer player, LivingEntity target, float damage) {
-        if (damage > 0) target.hurt(player.serverLevel().damageSources().indirectMagic(player, player), damage);
+        Corps corps = RingData.getCorps(player);
+        if (corps == Corps.COMPASSION && CorpsEvents.friendly(target)) {
+            target.heal(Math.max(2.0F, damage * 0.6F));
+            return;
+        }
+        if (damage > 0) {
+            target.hurt(player.serverLevel().damageSources().indirectMagic(player, player),
+                    damage * corps.damageMul);
+            CorpsEvents.onHit(player, target, corps);
+        }
     }
 
     private static Vec3 muzzle(ServerPlayer player) {

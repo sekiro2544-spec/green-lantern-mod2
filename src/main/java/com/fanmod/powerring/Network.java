@@ -16,7 +16,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class Network {
-    private static final String VERSION = "5";
+    private static final String VERSION = "6";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(PowerRingMod.MODID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -28,6 +28,7 @@ public final class Network {
     public static final int SET_COST = 4;
     public static final int SET_DAMAGE = 5;
     public static final int RESET = 6;
+    public static final int SUIT = 7;
 
     // Виды эффектов
     public static final int BOLT = 0;
@@ -43,6 +44,7 @@ public final class Network {
     public static final int TRACER = 10;
     public static final int ARROW = 11;
     public static final int CAGE = 12;
+    public static final int SUITUP = 13;
 
     public static void register() {
         CHANNEL.messageBuilder(KeyMessage.class, 0, NetworkDirection.PLAY_TO_SERVER)
@@ -70,12 +72,22 @@ public final class Network {
         long lamp = s.lamp == null ? 0L : s.lamp.asLong();
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), new StateMessage(
                 player.getUUID(), RingData.isWearing(player), player.getAbilities().flying,
-                RingData.getEnergy(player), RingData.getAbility(player).ordinal(), flags, s.grabbedId, lamp));
+                RingData.getEnergy(player), RingData.getAbility(player).ordinal(), flags, s.grabbedId, lamp,
+                RingData.getCorps(player).ordinal(), RingData.isSuit(player)));
     }
 
     public static void effect(ServerPlayer player, int type, Vec3 from, Vec3 to, int life) {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
-                new EffectMessage(type, player.getUUID(), from.x, from.y, from.z, to.x, to.y, to.z, life));
+                new EffectMessage(type, player.getUUID(), from.x, from.y, from.z, to.x, to.y, to.z, life,
+                        RingData.getCorps(player).ordinal()));
+    }
+
+    /** Эффект от существа, не игрока, например от врага Корпуса. */
+    public static void effectFrom(net.minecraft.world.entity.Entity source, Corps corps, int type, Vec3 from, Vec3 to,
+                                  int life) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> source),
+                new EffectMessage(type, source.getUUID(), from.x, from.y, from.z, to.x, to.y, to.z, life,
+                        corps.ordinal()));
     }
 
     private static boolean canEdit(ServerPlayer player) {
@@ -131,7 +143,17 @@ public final class Network {
                 Abilities.stop(player);
                 RingData.setAbility(player, ability);
                 player.displayClientMessage(Component.translatable(ability.key()), true);
+            } else if (m.action == SUIT) {
+                boolean on = !RingData.isSuit(player);
+                RingData.setSuit(player, on);
+                Vec3 at = player.position();
+                effect(player, SUITUP, at, at, 24);
+                player.serverLevel().playSound(null, player.blockPosition(), ModSounds.SUMMON.get(),
+                        net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, on ? 1.2F : 0.8F);
+                player.displayClientMessage(Component.translatable(on ? "message.powerring.suit_on"
+                        : "message.powerring.suit_off"), true);
             } else if (m.action == REMOVE) {
+                RingData.setSuit(player, false);
                 ItemStack ring = RingData.getRing(player);
                 RingData.setRing(player, ItemStack.EMPTY);
                 Abilities.forget(player.getUUID());
@@ -143,7 +165,7 @@ public final class Network {
     }
 
     public record StateMessage(UUID id, boolean worn, boolean flying, int energy, int ability,
-                               int flags, int grabbed, long lamp) {
+                               int flags, int grabbed, long lamp, int corps, boolean suit) {
         static void encode(StateMessage m, FriendlyByteBuf buffer) {
             buffer.writeUUID(m.id);
             buffer.writeBoolean(m.worn);
@@ -153,11 +175,14 @@ public final class Network {
             buffer.writeVarInt(m.flags);
             buffer.writeInt(m.grabbed);
             buffer.writeLong(m.lamp);
+            buffer.writeVarInt(m.corps);
+            buffer.writeBoolean(m.suit);
         }
 
         static StateMessage decode(FriendlyByteBuf buffer) {
             return new StateMessage(buffer.readUUID(), buffer.readBoolean(), buffer.readBoolean(),
-                    buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(), buffer.readInt(), buffer.readLong());
+                    buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(), buffer.readInt(), buffer.readLong(),
+                    buffer.readVarInt(), buffer.readBoolean());
         }
 
         static void handle(StateMessage m, Supplier<NetworkEvent.Context> context) {
@@ -166,7 +191,7 @@ public final class Network {
     }
 
     public record EffectMessage(int type, UUID owner, double x1, double y1, double z1,
-                                double x2, double y2, double z2, int life) {
+                                double x2, double y2, double z2, int life, int corps) {
         static void encode(EffectMessage m, FriendlyByteBuf buffer) {
             buffer.writeVarInt(m.type);
             buffer.writeUUID(m.owner);
@@ -177,12 +202,13 @@ public final class Network {
             buffer.writeDouble(m.y2);
             buffer.writeDouble(m.z2);
             buffer.writeVarInt(m.life);
+            buffer.writeVarInt(m.corps);
         }
 
         static EffectMessage decode(FriendlyByteBuf buffer) {
             return new EffectMessage(buffer.readVarInt(), buffer.readUUID(), buffer.readDouble(),
                     buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble(),
-                    buffer.readDouble(), buffer.readVarInt());
+                    buffer.readDouble(), buffer.readVarInt(), buffer.readVarInt());
         }
 
         static void handle(EffectMessage m, Supplier<NetworkEvent.Context> context) {

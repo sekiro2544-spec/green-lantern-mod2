@@ -22,6 +22,7 @@ public class ClientSetup {
     public static final KeyMapping USE = new KeyMapping("key.powerring.use", GLFW.GLFW_KEY_R, CATEGORY);
     public static final KeyMapping MENU = new KeyMapping("key.powerring.menu", GLFW.GLFW_KEY_G, CATEGORY);
     public static final KeyMapping REMOVE = new KeyMapping("key.powerring.remove", GLFW.GLFW_KEY_V, CATEGORY);
+    public static final KeyMapping SUIT = new KeyMapping("key.powerring.suit", GLFW.GLFW_KEY_B, CATEGORY);
 
     public static ResourceLocation icon(Ability ability) {
         return new ResourceLocation(PowerRingMod.MODID, "textures/gui/" + ability.id() + ".png");
@@ -32,6 +33,7 @@ public class ClientSetup {
         event.register(USE);
         event.register(MENU);
         event.register(REMOVE);
+        event.register(SUIT);
     }
 
     @SubscribeEvent
@@ -66,24 +68,27 @@ public class ClientSetup {
         if (state == null || !state.worn()) return;
 
         Ability ability = Ability.byIndex(state.ability());
-        graphics.fill(6, 6, 134, 30, 0xAA001408);
-        graphics.fill(6, 6, 134, 7, 0xFF33FF66);
+        Corps corps = Corps.byIndex(state.corps());
+        int accent = 0xFF000000 | corps.glow;
+        graphics.fill(6, 6, 134, 30, 0xAA000000);
+        graphics.fill(6, 6, 134, 7, accent);
         graphics.blit(icon(ability), 10, 10, 0, 0, 16, 16, 16, 16);
-        graphics.drawString(mc.font, Component.translatable(ability.key()), 30, 10, 0x9CFFB8);
-        graphics.fill(30, 21, 130, 26, 0xFF06301A);
-        graphics.fill(30, 21, 30 + 100 * state.energy() / PowerRingItem.MAX_ENERGY, 26, 0xFF33FF66);
+        graphics.drawString(mc.font, Component.translatable(ability.key()), 30, 10, accent);
+        graphics.fill(30, 21, 130, 26, 0xFF101010);
+        graphics.fill(30, 21, 30 + 100 * state.energy() / PowerRingItem.MAX_ENERGY, 26, accent);
+        graphics.drawString(mc.font, Component.translatable(corps.key()), 8, 34, accent);
         if ((state.flags() & Abilities.FLAG_CHARGE) != 0) {
             int w = mc.getWindow().getGuiScaledWidth();
             int h = mc.getWindow().getGuiScaledHeight();
             int a = (int) (70 + 40 * Math.sin((mc.player.tickCount + partialTickOf(mc)) * 0.3D));
-            int edge = (a << 24) | 0x20FF60;
-            graphics.fillGradient(0, 0, w, h / 3, edge, 0x0020FF60);
-            graphics.fillGradient(0, h * 2 / 3, w, h, 0x0020FF60, edge);
+            int edge = (a << 24) | (Corps.byIndex(state.corps()).glow & 0xFFFFFF);
+            graphics.fillGradient(0, 0, w, h / 3, edge, edge & 0xFFFFFF);
+            graphics.fillGradient(0, h * 2 / 3, w, h, edge & 0xFFFFFF, edge);
             graphics.drawString(mc.font, Component.translatable("hud.powerring.charging",
                     state.energy() * 100 / PowerRingItem.MAX_ENERGY), 8, 46, 0x66FF99);
         }
         graphics.drawString(mc.font, Component.translatable("hud.powerring.keys",
                 USE.getTranslatedKeyMessage(), MENU.getTranslatedKeyMessage(),
-                REMOVE.getTranslatedKeyMessage()), 8, 34, 0xAAAAAA);
+                SUIT.getTranslatedKeyMessage(), REMOVE.getTranslatedKeyMessage()), 8, 46, 0xAAAAAA);
     }
 }
